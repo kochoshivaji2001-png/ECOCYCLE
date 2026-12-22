@@ -1,0 +1,45 @@
+/* Account pages share the homepage palette, facility photo, logo and local fonts. */
+.account-layout { min-height: 100vh; display: grid; grid-template-columns: minmax(300px, .86fr) minmax(0, 1.14fr); }
+.account-scene { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: clamp(28px, 4vw, 72px); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; background: linear-gradient(180deg, #123d2bcc 0%, #123d2b44 36%, #102e20ed 100%), url("assets/recovery-facility.jpg") 60% center / cover; }
+.account-scene .brand, .scene-caption { color: var(--white); }
+.account-scene .brand svg, .scene-caption span, .scene-caption .eyebrow { color: var(--lime); }
+.scene-caption > p:last-child { margin-top: 14px; font: 650 clamp(2.4rem, 4.3vw, 4.9rem)/1.05 Manrope, sans-serif; letter-spacing: -.07em; }
+.account-content { display: flex; flex-direction: column; align-items: center; padding: 22px clamp(20px, 4.5vw, 84px) 34px; }
+.back-home { align-self: flex-end; font-size: .87rem; font-weight: 600; color: var(--green); margin-bottom: 22px; padding: 7px 0; }
+.back-home:hover, .account-card a:hover { text-decoration: underline; }
+.account-card { width: min(100%, 540px); margin-block: auto; padding: clamp(22px, 3vw, 44px); background: var(--white); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 36px #123d2b0d; animation: auth-appear .27s ease-out; }
+@keyframes auth-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.account-card h1 { font-size: clamp(2.15rem, 3vw, 3.3rem); letter-spacing: -.065em; margin: 8px 0 12px; }
+.account-card h1:focus { outline: none; }
+.account-card section > p, .demo-note p { color: var(--muted); font-size: .94rem; line-height: 1.55; }
+.auth-form label { color: var(--forest); font-size: .87rem; }
+.auth-form input:focus, .auth-form select:focus { border-color: var(--green); }
+.auth-form small { display: block; margin-top: 5px; color: var(--muted); }
+.auth-form input, .auth-form select { min-width: 0; }
+.auth-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.auth-pair > div { min-width: 0; }
+.password-field { position: relative; }
+.password-field input { padding-right: 56px; }
+.reveal { position: absolute; inset-block: 2px; right: 3px; border: 0; background: transparent; color: var(--green); border-radius: 6px; font-size: .8rem; font-weight: 700; padding: 0 9px; }
+.auth-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 4px; }
+.auth-options .check-label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.check-label input { width: 16px; height: 16px; min-height: 0; accent-color: var(--green); }
+.account-card a { color: var(--green); font-weight: 650; font-size: .87rem; }
+.auth-submit { width: 100%; margin: 18px 0 12px; justify-content: space-between; }
+.auth-switch { text-align: center; }
+.demo-note { margin-top: 22px; border: 1px solid var(--line); border-left: 3px solid var(--lime); background: var(--cream); padding: 12px 14px; border-radius: 8px; }
+.demo-note strong { color: var(--forest); font-size: .87rem; }
+.demo-note p { font-size: .83rem; }
+.demo-note code { color: var(--forest); font-weight: bold; }
+#auth-feedback:not(:empty) { margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; color: var(--forest); background: #eff3e8; font-size: .9rem; }
+#auth-feedback[data-type=error]:not(:empty) { border-left: 3px solid var(--ink); background: var(--cream); }
+@media (max-width: 740px) {
+  .account-layout { display: block; }
+  .account-scene { position: relative; height: auto; padding: 18px 5%; background-position: center 45%; }
+  .scene-caption { display: none; }
+  .account-content { padding: 8px 5% 22px; }
+  .back-home { margin-bottom: 8px; }
+}
+@media (max-width: 460px) {
+  .auth-pair { grid-template-columns: 1fr; gap: 0; }
+}

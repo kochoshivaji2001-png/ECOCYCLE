@@ -253,6 +253,13 @@ textarea { width: 100%; font: inherit; border: 1px solid #a8b7a7; border-radius:
   .actions .button, .dashboard .button { font-size: .84rem; gap: 7px; padding-inline: 12px; }
   .dashboard-heading { flex-wrap: wrap; }
 }
+.role-workspace { margin-bottom: 28px; }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.workspace-actions [hidden] { display: none; }
+.role-workspace h3 { margin: 24px 0 10px; }
+.role-workspace .tool-list { overflow-wrap: anywhere; }
+.role-workspace .tool-record form { max-width: 400px; }
+.role-workspace .tool-record form button { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
