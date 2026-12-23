@@ -130,19 +130,14 @@ function renderDashboard() {
   byId("pickup-metrics").querySelectorAll("dd").forEach((value, index) => {
     value.textContent = index === 0 ? requests.size : counts[index - 1];
   });
-  const weighedReports = new Set(entries.filter(entry => entry.weight !== null).map(entry => entry.id));
-  const categories = new Set(entries.map(entry => entry.material));
+  const journeys = wasteJourneys(entries, trackerRecords("batch"));
+  const categories = new Set();
   let total = 0;
-  let recovered = 0;
-  for (const entry of entries) {
-    total += entry.weight ?? 0;
-    if (entry.outcome === "recovered") recovered += entry.weight;
+  for (const { report, batch } of journeys) {
+    total += report?.weight ?? batch?.weight ?? 0;
+    categories.add(report?.material || batch.material);
   }
-  for (const [, batch] of trackerRecords("batch")) {
-    if (!weighedReports.has(batch.reportId)) total += batch.weight;
-    if (batch.step === 3) recovered += batch.yieldKg;
-    categories.add(batch.material);
-  }
+  const { recovered } = recoveryTotals(journeys, requests);
   byId("stat-weight").textContent = weightFormat.format(total);
   byId("stat-recovered").textContent = weightFormat.format(recovered);
   byId("stat-rate").textContent = total ? Math.round(100 * recovered / total) : "0";
@@ -322,7 +317,7 @@ window.addEventListener("resize", updateNavigation);
 updateNavigation();
 
 // Innovation tools share the material names already accepted by waste reports.
-const demoMaterials = [...materials].filter(material => material !== "Other");
+const demoMaterials = [...materials];
 byId("batch-material").replaceChildren(...demoMaterials.map(name => new Option(name, name)));
 document.querySelectorAll("[data-tool]").forEach(button => {
   button.addEventListener("click", () => {
@@ -350,8 +345,12 @@ const workers = ["Worker A", "Worker B", "Worker C"];
 const resources = {
   "Paper": "Paper pulp", "Plastic": "Plastic flakes", "Metal": "Scrap metal",
   "Glass": "Glass cullet", "Organic waste": "Compost", "E-waste": "Reusable electronic components",
-  "Mixed waste": "Sorted materials"
+  "Mixed waste": "Sorted materials", "Other": "Recovered material"
 };
+
+function batchStepKey(key, step) {
+  return toolPrefix + "batch-step." + key.slice((toolPrefix + "batch.").length) + "." + step;
+}
 
 function trackerRecords(kind) {
   const prefix = toolPrefix + kind + ".";
@@ -373,6 +372,19 @@ function trackerRecords(kind) {
   } catch { /* Session-only records remain available when storage is disabled. */ }
   for (const [key, record] of temporaryRecords) {
     if (key.startsWith(prefix)) records.set(key, record);
+  }
+  if (kind === "batch") {
+    for (const [key, base] of records) {
+      for (let step = base.step + 1; step <= 3; step++) {
+        const id = batchStepKey(key, step);
+        try {
+          const change = temporaryRecords.get(id) ?? JSON.parse(localStorage.getItem(id));
+          if (change?.step !== step) break;
+          if (step === 3 && (!Number.isFinite(change.yieldKg) || change.yieldKg < 0 || change.yieldKg > base.weight)) break;
+          records.set(key, { ...base, step, yieldKg: change.yieldKg });
+        } catch { break; }
+      }
+    }
   }
   return [...records].sort(([a], [b]) => b.localeCompare(a));
 }
@@ -443,9 +455,9 @@ async function updatePickup(key, previousStep, changes, workspace) {
   }
 }
 
-function batchCandidates() {
-  const linked = new Set(trackerRecords("batch").map(([, batch]) => batch.reportId));
-  return reportsWithPickup().filter(entry => entry.pickup === "Collected" && entry.outcome === "reported" &&
+function batchCandidates(entries = reportsWithPickup(), batches = trackerRecords("batch")) {
+  const linked = new Set(batches.map(([, batch]) => batch.reportId));
+  return entries.filter(entry => entry.pickup === "Collected" && entry.outcome === "reported" &&
     demoMaterials.includes(entry.material) && !linked.has(entry.id)).map(entry => ({
       ...entry, weight: Number.isFinite(entry.collectedKg) ? Math.min(entry.collectedKg, entry.weight ?? Infinity) : entry.weight
     }));
@@ -463,92 +475,101 @@ function syncBatchFields() {
 }
 byId("batch-source").addEventListener("change", syncBatchFields);
 
-function refreshBatchSources() {
+function refreshBatchSources(candidates) {
   const source = byId("batch-source");
   const previous = source.value;
   source.replaceChildren(new Option("New material intake", ""));
-  for (const entry of batchCandidates()) {
+  for (const entry of candidates) {
     const option = new Option(entry.id + " · " + entry.material + " · " + reportQuantity(entry.weight), entry.id);
     option.dataset.material = entry.material;
     option.dataset.weight = entry.weight ?? "";
     source.add(option);
   }
+  if (previous && !candidates.some(entry => entry.id === previous)) {
+    source.add(new Option(previous + " · Already in processing", previous));
+  }
   source.value = previous;
-  if (source.selectedIndex < 0) source.selectedIndex = 0;
-  syncBatchFields();
+  if (previous && source.selectedOptions[0].dataset.weight) syncBatchFields();
 }
 
-function saveToolRecord(kind, record, key) {
+function saveToolRecord(kind, record, key, sessionOnly = false) {
   key ??= toolPrefix + kind + "." + Date.now() + "." + Math.random().toString(36).slice(2, 9);
   let message = stages[kind][record.step] + " · Saved on this device.";
   try {
-    localStorage.setItem(key, JSON.stringify(record));
-    temporaryRecords.delete(key);
+    if (!sessionOnly) localStorage.setItem(key, JSON.stringify(record));
   } catch {
+    sessionOnly = true;
+  }
+  if (sessionOnly) {
     temporaryRecords.set(key, record);
     message = "Browser storage is unavailable. This update lasts for this visit.";
-  }
+  } else temporaryRecords.delete(key);
   renderTracker(kind);
   renderDashboard();
   document.querySelector("#" + kind + "-dialog .tool-status").textContent = message;
 }
 
+async function changeBatch(key, change) {
+  try {
+    if (navigator.locks) await navigator.locks.request(key, change);
+    else change();
+  } catch {
+    document.querySelector("#batch-dialog .tool-status").textContent = "Could not update this batch. Check browser storage and try again.";
+  }
+}
+
 function renderTracker(kind) {
   const list = document.getElementById(kind + "-list");
-  const records = workflowRecords(kind);
-  if (kind === "batch") refreshBatchSources();
-  else {
-    byId("collection-counts").textContent = records.length + (records.length === 1 ? " request" : " requests");
+  if (kind === "batch") {
+    const reports = readEntries();
+    const requests = collectionRequests(reports);
+    const entries = reportsWithPickup(reports, requests);
+    const batches = trackerRecords("batch");
+    const journeys = wasteJourneys(entries, batches);
+    const values = Object.values(recoveryTotals(journeys, requests));
+    byId("recovery-metrics").querySelectorAll("dd").forEach((cell, i) => {
+      cell.textContent = reportQuantity(values[i]);
+    });
+    refreshBatchSources(batchCandidates(entries, batches));
+    list.replaceChildren(...journeys.map(journeyCard));
+    if (!journeys.length) list.append(element("p", "Submit a waste report or record a material intake to start a journey."));
+    return;
   }
+  const records = workflowRecords(kind);
+  byId("collection-counts").textContent = records.length + (records.length === 1 ? " request" : " requests");
   const rows = records.map(([key, record]) => trackerRow(kind, key, record));
   list.replaceChildren(...rows);
   if (!rows.length) {
     const empty = document.createElement("p");
-    empty.textContent = kind === "batch" ? "No batches recorded yet." : "No collection requests yet.";
+    empty.textContent = "No collection requests yet.";
     list.append(empty);
   }
 }
 
 function trackerRow(kind, key, record, workspace = false) {
-    if (kind === "collection") {
-      const card = document.createElement("article");
-      card.className = "tool-record pickup-card";
-      const header = document.createElement("header");
-      header.append(element("strong", record.site), statusBadge(record.step));
-      const id = record.reportId || "BIN-" + key.slice(requestKey("").length).toUpperCase();
-      const meta = element("small", id);
-      const facts = document.createElement("dl");
-      const fields = [
-        ["Waste category", record.material || "Bin overflow"], ["Quantity", reportQuantity(record.weight)],
-        ["Demo pickup estimate", pickupEstimate(record.step)]
-      ];
-      if (record.date) fields.push(["Submitted", submittedFormat.format(new Date(record.date))]);
-      if (record.worker) fields.push(["Assigned collector", record.worker]);
-      if (Number.isFinite(record.collectedKg)) fields.push(["Collected quantity", reportQuantity(record.collectedKg)]);
-      for (const [name, value] of fields) {
-        const pair = document.createElement("div");
-        pair.append(element("dt", name), element("dd", value));
-        facts.append(pair);
-      }
-      card.append(header, meta, facts);
-      if (record.details) card.append(element("p", record.details));
-      if (record.step < 3) card.append(progressForm(kind, key, record, workspace));
-      return card;
-    }
-    const row = document.createElement("div");
-    row.className = "tool-record";
-    const title = document.createElement("strong");
-    title.textContent = record.material + " · " + weightFormat.format(record.weight) + " kg · Batch " + key.slice(-7).toUpperCase();
-    const status = document.createElement("p");
-    status.textContent = stages[kind][record.step];
-    if (record.step === 3) {
-      status.textContent += " · " + weightFormat.format(record.yieldKg) + " kg of " + resources[record.material].toLowerCase();
-    }
-    row.append(title, status);
-    if (record.reportId) row.append(element("p", record.reportId));
-    if (record.details) row.append(element("p", record.details));
-    if (record.step < 3) row.append(progressForm(kind, key, record, workspace));
-    return row;
+  const card = document.createElement("article");
+  card.className = "tool-record pickup-card";
+  const header = document.createElement("header");
+  header.append(element("strong", record.site), statusBadge(record.step));
+  const id = record.reportId || "BIN-" + key.slice(requestKey("").length).toUpperCase();
+  const meta = element("small", id);
+  const facts = document.createElement("dl");
+  const fields = [
+    ["Waste category", record.material || "Bin overflow"], ["Quantity", reportQuantity(record.weight)],
+    ["Demo pickup estimate", pickupEstimate(record.step)]
+  ];
+  if (record.date) fields.push(["Submitted", submittedFormat.format(new Date(record.date))]);
+  if (record.worker) fields.push(["Assigned collector", record.worker]);
+  if (Number.isFinite(record.collectedKg)) fields.push(["Collected quantity", reportQuantity(record.collectedKg)]);
+  for (const [name, value] of fields) {
+    const pair = document.createElement("div");
+    pair.append(element("dt", name), element("dd", value));
+    facts.append(pair);
+  }
+  card.append(header, meta, facts);
+  if (record.details) card.append(element("p", record.details));
+  if (record.step < 3) card.append(progressForm(kind, key, record, workspace));
+  return card;
 }
 
 function progressForm(kind, key, record, workspace) {
@@ -598,34 +619,48 @@ function progressForm(kind, key, record, workspace) {
       updatePickup(key, record.step, changes, workspace);
       return;
     }
-    const current = workflowRecords(kind).find(([id]) => id === key)?.[1];
-    if (!current || current.step !== record.step) {
-      renderTracker(kind);
-      return;
-    }
-    if (field && kind === "batch") current.yieldKg = field.valueAsNumber;
-    saveToolRecord(kind, { ...current, step: current.step + 1 }, key);
+    const step = record.step + 1;
+    const update = { step, date: new Date().toISOString() };
+    if (field) update.yieldKg = field.valueAsNumber;
+    changeBatch(key, () => {
+      const current = trackerRecords("batch").find(([id]) => id === key)?.[1];
+      if (current?.step !== record.step) {
+        renderTracker("batch");
+        return;
+      }
+      const sessionOnly = temporaryRecords.has(key) || temporaryRecords.has(batchStepKey(key, record.step));
+      saveToolRecord("batch", update, batchStepKey(key, step), sessionOnly);
+    });
   });
   return progress;
 }
 
-document.getElementById("batch-form").addEventListener("submit", event => {
+document.getElementById("batch-form").addEventListener("submit", async event => {
   event.preventDefault();
+  const intake = event.currentTarget;
+  const button = intake.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
   const reportId = byId("batch-source").value;
-  const source = reportId && batchCandidates().find(entry => entry.id === reportId);
-  if (reportId && !source) {
-    renderTracker("batch");
-    document.querySelector("#batch-dialog .tool-status").textContent = "This report has already been processed. Choose another source.";
-    return;
-  }
-  saveToolRecord("batch", {
-    reportId,
-    material: source ? source.material : byId("batch-material").value,
-    weight: source?.weight ?? byId("batch-weight").valueAsNumber,
-    step: 0
-  }, reportId ? toolPrefix + "batch." + reportId : undefined);
-  event.currentTarget.reset();
-  syncBatchFields();
+  const key = toolPrefix + "batch." + (reportId || newReportId());
+  const material = byId("batch-material").value;
+  const weight = byId("batch-weight").valueAsNumber;
+  await changeBatch(key, () => {
+    const source = reportId && batchCandidates().find(entry => entry.id === reportId);
+    let stored = false;
+    try { stored = localStorage.getItem(key) !== null; } catch { /* A session-only intake can still be recorded. */ }
+    if ((reportId && !source) || stored || temporaryRecords.has(key)) {
+      renderTracker("batch");
+      document.querySelector("#batch-dialog .tool-status").textContent = "This intake already exists. Choose another source.";
+      return;
+    }
+    intake.reset();
+    syncBatchFields();
+    saveToolRecord("batch", { reportId, material: source ? source.material : material,
+      weight: source?.weight ?? weight, step: 0 }, key, sessionEntries.some(entry => entry.id === reportId));
+    byId("batch-intake").open = false;
+  });
+  button.disabled = false;
 });
 document.getElementById("collection-form").addEventListener("submit", event => {
   event.preventDefault();

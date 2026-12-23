@@ -7,9 +7,10 @@
   <meta name="description" content="ECOCYCLE explores AI-powered waste management, material recovery, and the circular economy.">
   <title>ECOCYCLE – AI-Powered Smart Waste Management &amp; Resource Recovery Platform</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23218653' d='M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styling.css?v=identification-1">
+  <link rel="stylesheet" href="styling.css?v=recovery-1">
   <script src="accounts.js" defer></script>
-  <script src="script.js?v=identification-1" defer></script>
+  <script src="recovery.js" defer></script>
+  <script src="script.js?v=recovery-1" defer></script>
   <script src="identification.js" defer></script>
 </head>
 <body>
@@ -136,6 +137,7 @@
         <button type="button" class="button primary" data-for="citizen" data-record>Report waste</button>
         <button type="button" class="button secondary" data-for="citizen" data-tool="identify-dialog">Identify an image</button>
         <a class="button secondary" data-for="citizen collector" href="#dashboard">Track collections</a>
+        <button type="button" class="button secondary" data-for="citizen collector" data-tool="batch-dialog">View waste journeys</button>
         <button type="button" class="button primary" data-for="facility administrator" data-tool="batch-dialog">Manage recycling batches</button>
         <button type="button" class="button secondary" data-for="administrator" data-tool="collection-dialog">Manage collections</button>
         <a class="button secondary" data-for="administrator" href="#dashboard">Monitor reports</a>
@@ -151,7 +153,9 @@
       <h3 id="workspace-list-title"></h3><div id="workspace-list" class="tool-list"></div>
     </section>
     <section class="shell section dashboard" id="dashboard" aria-labelledby="dashboard-heading">
-      <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2></div><button class="button primary" type="button" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button></div>
+      <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2></div>
+        <div class="workspace-actions"><button class="button secondary" type="button" data-tool="batch-dialog">View waste journeys</button>
+          <button class="button primary" type="button" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button></div></div>
       <p id="notice" role="status"></p>
       <h3 class="collection-heading">Collection overview</h3>
       <p class="collection-note">Counts include waste reports and bin overflow requests on this device. Assignments and pickup times are simulated.</p>
@@ -235,14 +239,22 @@
   </dialog>
   <dialog class="tool-dialog" id="batch-dialog" aria-labelledby="batch-title">
     <button class="tool-close" type="button" aria-label="Close material tracking">×</button>
-    <h2 id="batch-title">Track materials</h2><p>Choose a collected report to track its recovery, or record a new material intake.</p>
-    <form id="batch-form">
+    <header class="recovery-header"><p class="eyebrow"><span class="rule"></span> Recovery demo</p>
+      <h2 id="batch-title">Waste-to-resource tracking</h2>
+      <p>Follow a report from pickup to recovered material. Recycling stages and resource yields are simulated entries saved on this device.</p>
+    </header>
+    <dl class="collection-metrics recovery-metrics" id="recovery-metrics" aria-label="Recorded recovery totals in kilograms">
+      <div><dt>Waste collected</dt><dd>0 kg</dd></div><div><dt>Waste segregated</dt><dd>0 kg</dd></div>
+      <div><dt>Sent for recycling</dt><dd>0 kg</dd></div><div><dt>Resources recovered</dt><dd>0 kg</dd></div>
+    </dl>
+    <p class="recovery-note">Totals use recorded weights. A linked report and batch count once at each stage.</p>
+    <details id="batch-intake" class="overflow-entry"><summary>Record a material intake</summary><form id="batch-form">
       <label for="batch-source">Material source</label><select id="batch-source"><option value="">New material intake</option></select>
       <label for="batch-material">Collected material</label><select id="batch-material" required></select>
       <label for="batch-weight">Collected weight (kg)</label><input id="batch-weight" type="number" min="0.01" max="1000000" step="0.01" required>
       <button class="button primary" type="submit">Create batch</button>
-    </form>
-    <h3>Recycling batches</h3><div id="batch-list" class="tool-list"></div><p class="tool-status" role="status"></p>
+    </form></details>
+    <h3>Waste journeys</h3><p class="tool-status" role="status"></p><div id="batch-list" class="tool-list"></div>
   </dialog>
   <dialog class="tool-dialog" id="collection-dialog" aria-labelledby="collection-title">
     <button class="tool-close" type="button" aria-label="Close collection monitoring">×</button>
