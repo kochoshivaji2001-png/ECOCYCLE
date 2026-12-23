@@ -8,11 +8,12 @@ const notice = document.getElementById("notice");
 const materials = new Set(Array.from(form.elements.material.options, option => option.value).filter(Boolean));
 const sessionEntries = [];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const submittedFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const weightFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
 // Saved reports keep their original storage keys, including pre-dashboard entries.
 const byId = id => document.getElementById(id);
-const pickupStates = ["Pending", "Assigned", "In progress", "Collected"];
+const pickupStates = ["Pending", "Assigned", "In Progress", "Collected"];
 const filters = byId("report-filters");
 const reportPreview = byId("report-preview");
 let imageVersion = 0;
@@ -57,14 +58,26 @@ function reportQuantity(weight) {
   return Number.isFinite(weight) ? weightFormat.format(weight) + " kg" : "Quantity unrecorded";
 }
 
+function statusBadge(step) {
+  const badge = element("span", pickupStates[step]);
+  badge.className = "pickup-badge pickup-" + step;
+  return badge;
+}
+
+function pickupEstimate(step) {
+  return ["24–48 hours after submission", "4–8 hours after assignment", "Within 2 hours of pickup start", "Pickup complete"][step];
+}
+
 function reportRow(entry) {
   const row = document.createElement("tr");
   const values = [entry.id, entry.material, entry.site || "Unrecorded",
-    reportQuantity(entry.weight), dateFormat.format(new Date(entry.date)), entry.pickup];
-  const headings = ["Report ID", "Category", "Location", "Quantity", "Submitted", "Collection status"];
+    reportQuantity(entry.weight), (entry.date.includes("T") ? submittedFormat : dateFormat).format(new Date(entry.date)),
+    "", pickupEstimate(entry.step)];
+  const headings = ["Report / request ID", "Category", "Location", "Quantity", "Submitted", "Collection status", "Demo pickup estimate"];
   values.forEach((value, i) => {
     const cell = element("td", value);
     cell.dataset.label = headings[i];
+    if (i === 5) cell.append(statusBadge(entry.step));
     row.append(cell);
   });
   if (entry.description || entry.reporter || entry.photo) {
@@ -100,17 +113,23 @@ function showReports(entries) {
     : matches.length ? "" : "No matching reports. Try another search, category, or status.";
 }
 
-function reportsWithPickup() {
-  const requests = new Map(trackerRecords("collection"));
-  return readEntries().map(entry => {
-    const request = requests.get(requestKey(entry.id));
-    const step = request?.step ?? (entry.outcome === "recovered" ? 3 : 0);
-    return { ...entry, pickup: pickupStates[step], collectedKg: request?.collectedKg };
+function reportsWithPickup(entries = readEntries(), requests = collectionRequests(entries)) {
+  const linked = new Map([...requests.values()].map(request => [request.reportId, request]));
+  return entries.map(entry => {
+    const { step, collectedKg } = linked.get(entry.id);
+    return { ...entry, step, pickup: pickupStates[step], collectedKg };
   });
 }
 
 function renderDashboard() {
-  const entries = reportsWithPickup();
+  const reports = readEntries();
+  const requests = collectionRequests(reports);
+  const entries = reportsWithPickup(reports, requests);
+  const counts = [0, 0, 0, 0];
+  for (const request of requests.values()) counts[request.step]++;
+  byId("pickup-metrics").querySelectorAll("dd").forEach((value, index) => {
+    value.textContent = index === 0 ? requests.size : counts[index - 1];
+  });
   const weighedReports = new Set(entries.filter(entry => entry.weight !== null).map(entry => entry.id));
   const categories = new Set(entries.map(entry => entry.material));
   let total = 0;
@@ -129,7 +148,7 @@ function renderDashboard() {
   byId("stat-rate").textContent = total ? Math.round(100 * recovered / total) : "0";
   byId("stat-types").textContent = categories.size;
   showReports(entries);
-  renderWorkspace(entries, total, recovered);
+  renderWorkspace(entries, total, recovered, requests);
 }
 
 for (const material of materials) byId("category-filter").add(new Option(material, material));
@@ -192,17 +211,25 @@ document.querySelectorAll("[data-record]").forEach(button => {
 });
 byId("cancel").addEventListener("click", () => dialog.close());
 form.elements.description.addEventListener("input", () => form.elements.description.setCustomValidity(""));
-function createReport(fields) {
+function newReportId() {
   const bytes = crypto.getRandomValues(new Uint8Array(10));
-  const suffix = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return "ECO-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function createReport(fields) {
   return {
-    ...fields, id: "ECO-" + suffix.toUpperCase(),
+    ...fields, id: newReportId(),
     owner: DemoAccounts.current()?.email || "", date: new Date().toISOString()
   };
 }
 
 function persistReport(entry) {
-  localStorage.setItem(entryPrefix + entry.id.slice(4).toLowerCase(), JSON.stringify(entry));
+  let key = entryPrefix + entry.id.slice(4).toLowerCase();
+  while (localStorage.getItem(key) !== null) {
+    entry.id = newReportId();
+    key = entryPrefix + entry.id.slice(4).toLowerCase();
+  }
+  localStorage.setItem(key, JSON.stringify(entry));
 }
 
 function showSubmittedReport(confirmation) {
@@ -233,7 +260,7 @@ form.addEventListener("submit", event => {
     photo: reportPreview.getAttribute("src") || "",
     outcome: form.elements.outcome.value
   });
-  let confirmation = entry.id + " submitted and saved on this device.";
+  let confirmation = " submitted and saved on this device.";
   try {
     persistReport(entry);
   } catch (error) {
@@ -242,12 +269,12 @@ form.addEventListener("submit", event => {
       return;
     }
     sessionEntries.push(entry);
-    confirmation = entry.id + " submitted for this visit. Browser storage is unavailable.";
+    confirmation = " submitted for this visit. Browser storage is unavailable.";
   }
   form.reset();
   previewReportPhoto();
   dialog.close();
-  showSubmittedReport(confirmation);
+  showSubmittedReport(entry.id + confirmation);
 });
 
 // Navigation and section highlighting
@@ -313,11 +340,11 @@ const toolPrefix = "ecocycle.tools.v1.";
 const temporaryRecords = new Map();
 const stages = {
   batch: ["Collected", "Segregated", "Recycling", "Recovered"],
-  collection: ["Requested", "Assigned", "In progress", "Collected"]
+  collection: pickupStates
 };
 const nextActions = {
   batch: ["Mark segregated", "Start recycling", "Record recovery"],
-  collection: ["Assign worker", "Start pickup", "Complete pickup"]
+  collection: ["Simulate assignment", "Mark In Progress", "Mark Collected"]
 };
 const workers = ["Worker A", "Worker B", "Worker C"];
 const resources = {
@@ -354,18 +381,66 @@ function requestKey(reportId) {
   return toolPrefix + "collection." + reportId;
 }
 
-// A pending report is also a collection request. Store only its progress updates.
-function workflowRecords(kind) {
-  const records = new Map(trackerRecords(kind));
-  if (kind === "collection") {
-    for (const entry of readEntries()) {
-      const key = requestKey(entry.id);
-      if (entry.outcome === "reported" && !records.has(key)) {
-        records.set(key, { step: 0, site: entry.site || "Location unrecorded", reportId: entry.id, weight: entry.weight, details: entry.description });
-      }
+// Keep reports and older collection snapshots intact. Each forward transition has one key.
+function transitionKey(key, step) {
+  return toolPrefix + "pickup-step." + key.slice(requestKey("").length) + "." + step;
+}
+
+function collectionRequests(reports = readEntries()) {
+  const requests = new Map(trackerRecords("collection"));
+  const linked = new Map([...requests].map(([key, record]) => [record.reportId, key]));
+  for (const report of reports) {
+    const key = linked.get(report.id) || requestKey(report.id);
+    requests.set(key, {
+      step: report.outcome === "recovered" ? 3 : 0, ...requests.get(key),
+      reportId: report.id, material: report.material, weight: report.weight,
+      site: report.site || requests.get(key)?.site || "Location unrecorded",
+      date: report.date, details: report.description
+    });
+  }
+  for (const [key, record] of requests) {
+    for (let step = record.step + 1; step <= 3; step++) {
+      try {
+        const update = JSON.parse(localStorage.getItem(transitionKey(key, step)));
+        if (update?.step !== step) break;
+        record.step = step;
+        if (step === 1) record.worker = update.worker;
+        if (Number.isFinite(update.collectedKg)) record.collectedKg = update.collectedKg;
+      } catch { break; }
     }
   }
-  return [...records];
+  return requests;
+}
+
+function workflowRecords(kind) {
+  return kind === "collection" ? [...collectionRequests()] : trackerRecords(kind);
+}
+
+async function updatePickup(key, previousStep, changes, workspace) {
+  const feedback = workspace ? byId("pickup-feedback") : document.querySelector("#collection-dialog .tool-status");
+  const save = () => {
+    const request = collectionRequests().get(key);
+    const collector = DemoAccounts.current();
+    if (workspace && (collector?.role !== "collector" ||
+        collector.email !== (previousStep === 0 ? changes.worker : request?.worker))) {
+      return "Open your collector workspace to update an assigned pickup.";
+    }
+    if (!request || request.step !== previousStep) return "This request has already changed. Its latest status is shown.";
+    const step = previousStep + 1;
+    const eventKey = transitionKey(key, step);
+    if (localStorage.getItem(eventKey) !== null) return "A saved update already exists for this step.";
+    localStorage.setItem(eventKey, JSON.stringify({ step, date: new Date().toISOString(), ...changes }));
+    return (request.reportId || "Bin pickup") + " · " + pickupStates[step] + " saved on this device.";
+  };
+  try {
+    // Live Server's localhost origin supports Web Locks for simultaneous tabs.
+    const message = navigator.locks ? await navigator.locks.request(key, save) : save();
+    renderDashboard();
+    if (byId("collection-dialog").open) renderTracker("collection");
+    feedback.textContent = message;
+  } catch {
+    feedback.textContent = "Could not save the pickup update. Allow browser storage or free space, then retry.";
+  }
 }
 
 function batchCandidates() {
@@ -423,8 +498,7 @@ function renderTracker(kind) {
   const records = workflowRecords(kind);
   if (kind === "batch") refreshBatchSources();
   else {
-    const completed = records.filter(([, record]) => record.step === 3).length;
-    byId("collection-counts").textContent = (records.length - completed) + " pending · " + completed + " completed";
+    byId("collection-counts").textContent = records.length + (records.length === 1 ? " request" : " requests");
   }
   const rows = records.map(([key, record]) => trackerRow(kind, key, record));
   list.replaceChildren(...rows);
@@ -436,17 +510,38 @@ function renderTracker(kind) {
 }
 
 function trackerRow(kind, key, record, workspace = false) {
+    if (kind === "collection") {
+      const card = document.createElement("article");
+      card.className = "tool-record pickup-card";
+      const header = document.createElement("header");
+      header.append(element("strong", record.site), statusBadge(record.step));
+      const id = record.reportId || "BIN-" + key.slice(requestKey("").length).toUpperCase();
+      const meta = element("small", id);
+      const facts = document.createElement("dl");
+      const fields = [
+        ["Waste category", record.material || "Bin overflow"], ["Quantity", reportQuantity(record.weight)],
+        ["Demo pickup estimate", pickupEstimate(record.step)]
+      ];
+      if (record.date) fields.push(["Submitted", submittedFormat.format(new Date(record.date))]);
+      if (record.worker) fields.push(["Assigned collector", record.worker]);
+      if (Number.isFinite(record.collectedKg)) fields.push(["Collected quantity", reportQuantity(record.collectedKg)]);
+      for (const [name, value] of fields) {
+        const pair = document.createElement("div");
+        pair.append(element("dt", name), element("dd", value));
+        facts.append(pair);
+      }
+      card.append(header, meta, facts);
+      if (record.details) card.append(element("p", record.details));
+      if (record.step < 3) card.append(progressForm(kind, key, record, workspace));
+      return card;
+    }
     const row = document.createElement("div");
     row.className = "tool-record";
     const title = document.createElement("strong");
-    title.textContent = kind === "batch"
-      ? record.material + " · " + weightFormat.format(record.weight) + " kg · Batch " + key.slice(-7).toUpperCase()
-      : record.site;
+    title.textContent = record.material + " · " + weightFormat.format(record.weight) + " kg · Batch " + key.slice(-7).toUpperCase();
     const status = document.createElement("p");
     status.textContent = stages[kind][record.step];
-    if (record.worker) status.textContent += " · " + record.worker;
-    if (Number.isFinite(record.collectedKg)) status.textContent += " · " + weightFormat.format(record.collectedKg) + " kg collected";
-    if (kind === "batch" && record.step === 3) {
+    if (record.step === 3) {
       status.textContent += " · " + weightFormat.format(record.yieldKg) + " kg of " + resources[record.material].toLowerCase();
     }
     row.append(title, status);
@@ -463,8 +558,8 @@ function progressForm(kind, key, record, workspace) {
   if (kind === "collection" && record.step === 0) {
     field = document.createElement("select");
     field.add(new Option("Choose a worker", ""));
-    [...workers, ...DemoAccounts.collectors().map(profile => profile.email)].forEach(worker => field.add(new Option(worker, worker)));
-    labelText = "Collection worker";
+    [...DemoAccounts.collectors().map(profile => profile.email), ...workers].forEach(worker => field.add(new Option(worker, worker)));
+    labelText = "Demo collection worker";
   } else if (kind === "batch" && record.step === 2) {
     field = document.createElement("input");
     field.type = "number";
@@ -478,6 +573,7 @@ function progressForm(kind, key, record, workspace) {
     field.min = "0.01";
     field.max = String(record.weight || 1000000);
     field.step = "0.01";
+    if (workspace && Number.isFinite(record.weight)) field.value = record.weight;
     labelText = workspace ? "Collected quantity (kg)" : "Collected quantity (kg, optional)";
   }
   if (field) {
@@ -495,13 +591,18 @@ function progressForm(kind, key, record, workspace) {
   progress.append(action);
   progress.addEventListener("submit", event => {
     event.preventDefault();
+    if (kind === "collection") {
+      const changes = {};
+      if (record.step === 0) changes.worker = field.value;
+      if (record.step === 2 && field.value) changes.collectedKg = field.valueAsNumber;
+      updatePickup(key, record.step, changes, workspace);
+      return;
+    }
     const current = workflowRecords(kind).find(([id]) => id === key)?.[1];
     if (!current || current.step !== record.step) {
       renderTracker(kind);
       return;
     }
-    if (kind === "collection" && record.step === 0) current.worker = field.value;
-    if (kind === "collection" && record.step === 2 && field.value) current.collectedKg = field.valueAsNumber;
     if (field && kind === "batch") current.yieldKg = field.valueAsNumber;
     saveToolRecord(kind, { ...current, step: current.step + 1 }, key);
   });
@@ -528,7 +629,7 @@ document.getElementById("batch-form").addEventListener("submit", event => {
 });
 document.getElementById("collection-form").addEventListener("submit", event => {
   event.preventDefault();
-  saveToolRecord("collection", { site: byId("bin-site").value.trim(), details: byId("complaint").value.trim(), step: 0 });
+  saveToolRecord("collection", { site: byId("bin-site").value.trim(), details: byId("complaint").value.trim(), step: 0, date: new Date().toISOString() });
   event.currentTarget.reset();
 });
 window.addEventListener("storage", event => {
@@ -545,11 +646,12 @@ function workspaceSummary(label, info) {
   return row;
 }
 
-function renderWorkspace(reports, total, recovered) {
+function renderWorkspace(reports, total, recovered, requests) {
   const profile = DemoAccounts.current();
   const panel = document.querySelector(".role-workspace");
   const link = byId("account-link");
   panel.hidden = !profile;
+  byId("collector-panel").hidden = profile?.role !== "collector";
   link.textContent = profile ? "Workspace" : "Log in";
   link.href = profile ? "#workspace-" + profile.role : "account.html#login";
   if (!profile) {
@@ -570,15 +672,29 @@ function renderWorkspace(reports, total, recovered) {
     case "citizen":
       title = "Your submitted reports";
       empty = "Reports you submit while signed in will appear here.";
-      rows = reports.filter(report => report.owner === profile.email).map(report =>
-        workspaceSummary(report.id + " · " + report.material, [report.site || "Location unrecorded", reportQuantity(report.weight), report.pickup].join(" · ")));
+      rows = reports.filter(report => report.owner === profile.email).map(report => {
+        const row = workspaceSummary(report.id + " · " + report.material, [report.site || "Location unrecorded", reportQuantity(report.weight)].join(" · "));
+        row.append(statusBadge(report.step), element("p", "Demo pickup estimate · " + pickupEstimate(report.step)));
+        return row;
+      });
       break;
-    case "collector":
+    case "collector": {
       title = "Your assigned pickups";
-      empty = "No tasks assigned yet. Choose this demo email when assigning a collection request.";
-      rows = workflowRecords("collection").filter(([, record]) => record.worker === profile.email)
+      empty = "No pickups assigned yet. Choose a pending request above to simulate an assignment.";
+      const select = byId("claim-request");
+      const selectedKey = select.value;
+      const available = [...requests].filter(([, record]) => record.step === 0);
+      select.replaceChildren(new Option(available.length ? "Choose a pending request" : "No pending requests", ""));
+      for (const [key, record] of available) {
+        select.add(new Option([record.site, record.material || "Bin overflow", record.reportId || key.slice(requestKey("").length)].join(" · "), key));
+      }
+      if (available.some(([key]) => key === selectedKey)) select.value = selectedKey;
+      select.disabled = !available.length;
+      byId("claim-form").querySelector("button").disabled = !available.length;
+      rows = [...requests].filter(([, record]) => record.worker === profile.email)
         .map(([key, record]) => trackerRow("collection", key, record, true));
       break;
+    }
     case "facility":
       title = "Incoming materials";
       empty = "Collected reports ready for a recycling batch will appear here.";
@@ -586,11 +702,10 @@ function renderWorkspace(reports, total, recovered) {
       break;
     case "administrator": {
       title = "Platform overview";
-      const pickups = workflowRecords("collection");
-      const completed = pickups.filter(([, record]) => record.step === 3).length;
+      const completed = [...requests.values()].filter(record => record.step === 3).length;
       rows = [
         workspaceSummary("Material recovery", weightFormat.format(recovered) + " kg recovered from " + weightFormat.format(total) + " kg recorded"),
-        workspaceSummary("Reports and collections", reports.length + " reports · " + (pickups.length - completed) + " pickups pending · " + completed + " completed")
+        workspaceSummary("Reports and collections", reports.length + " reports · " + (requests.size - completed) + " open pickups · " + completed + " completed")
       ];
       break;
     }
@@ -598,6 +713,13 @@ function renderWorkspace(reports, total, recovered) {
   byId("workspace-list-title").textContent = title;
   byId("workspace-list").replaceChildren(...(rows.length ? rows : [element("p", empty)]));
 }
+
+byId("claim-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const collector = DemoAccounts.current();
+  const key = byId("claim-request").value;
+  if (collector?.role === "collector" && key) updatePickup(key, 0, { worker: collector.email }, true);
+});
 
 byId("logout").addEventListener("click", () => {
   try {

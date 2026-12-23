@@ -135,25 +135,40 @@
       <div class="workspace-actions">
         <button type="button" class="button primary" data-for="citizen" data-record>Report waste</button>
         <button type="button" class="button secondary" data-for="citizen" data-tool="identify-dialog">Identify an image</button>
+        <a class="button secondary" data-for="citizen collector" href="#dashboard">Track collections</a>
         <button type="button" class="button primary" data-for="facility administrator" data-tool="batch-dialog">Manage recycling batches</button>
         <button type="button" class="button secondary" data-for="administrator" data-tool="collection-dialog">Manage collections</button>
         <a class="button secondary" data-for="administrator" href="#dashboard">Monitor reports</a>
       </div>
+      <div id="collector-panel" hidden>
+        <p class="collection-note">Assignments and pickup estimates are simulated on this device.</p>
+        <details id="claim-panel"><summary>Assign yourself a pickup</summary>
+          <form id="claim-form"><label for="claim-request">Pending requests</label><select id="claim-request" required></select>
+            <button class="button primary" type="submit">Mark Assigned</button></form>
+        </details>
+      </div>
+      <p id="pickup-feedback" role="status"></p>
       <h3 id="workspace-list-title"></h3><div id="workspace-list" class="tool-list"></div>
     </section>
     <section class="shell section dashboard" id="dashboard" aria-labelledby="dashboard-heading">
       <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2></div><button class="button primary" type="button" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button></div>
+      <p id="notice" role="status"></p>
+      <h3 class="collection-heading">Collection overview</h3>
+      <p class="collection-note">Counts include waste reports and bin overflow requests on this device. Assignments and pickup times are simulated.</p>
+      <dl class="collection-metrics" id="pickup-metrics">
+        <div><dt>Total requests</dt><dd>0</dd></div><div><dt>Pending</dt><dd>0</dd></div><div><dt>Assigned</dt><dd>0</dd></div>
+        <div><dt>In progress</dt><dd>0</dd></div><div><dt>Completed</dt><dd>0</dd></div>
+      </dl>
       <form id="report-filters" class="report-filters" role="search">
         <label>Search reports<input type="search" id="report-search" placeholder="Report ID, location, or keyword"></label>
         <label>Waste category<select id="category-filter"><option value="">All categories</option></select></label>
         <label>Collection status<select id="status-filter"><option value="">All statuses</option></select></label>
       </form>
       <div class="report-table" hidden><table aria-labelledby="dashboard-heading">
-        <thead><tr><th>Report ID</th><th>Category</th><th>Location</th><th>Quantity</th><th>Submitted</th><th>Collection status</th></tr></thead>
+        <thead><tr><th>Report / request ID</th><th>Category</th><th>Location</th><th>Quantity</th><th>Submitted</th><th>Collection status</th><th>Demo pickup estimate</th></tr></thead>
         <tbody id="entries"></tbody>
       </table></div>
       <p id="log-description" role="status">No waste reports yet. Select Report Waste to add the first one.</p>
-      <p id="notice" role="status"></p>
     </section>
   </main>
   <footer><div class="shell"><a class="brand" href="#home"><svg aria-hidden="true"><use href="#brand-icon"/></svg>ECOCYCLE</a><p>Smart waste management &amp; resource recovery</p><a class="text-link" href="#home">Back to top ↑</a></div></footer>
@@ -204,11 +219,11 @@
         <h3 id="result-heading">Identification result</h3>
         <p id="result-empty">Add an image and select Identify Waste to see a sample prediction.</p>
         <form id="identity-form" hidden>
-          <p class="prediction">Demo prediction <strong id="prediction"></strong></p>
-          <label for="photo-category">Confirm or correct category</label><select id="photo-category" required></select>
+          <p class="prediction" id="sample-result">Demo prediction <strong id="prediction"></strong></p>
+          <label for="photo-category">Confirm or correct category</label><select id="photo-category" required aria-describedby="sample-result"></select>
           <div class="identify-guidance" aria-live="polite">
             <h4><span id="material-icon" aria-hidden="true"></span> <span id="guidance-heading"></span></h4>
-            <dl><dt>Segregation</dt><dd id="segregation"></dd><dt>Recycling</dt><dd id="recycling"></dd><dt>Environmental handling</dt><dd id="handling"></dd></dl>
+            <dl><dt>Segregation</dt><dd id="segregation"></dd><dt>Recycling</dt><dd id="recycling"></dd><dt>Safe handling</dt><dd id="handling"></dd></dl>
           </div>
           <label for="identify-site">Location (optional)</label><input id="identify-site" maxlength="120" placeholder="e.g. North entrance">
           <label for="identify-weight">Quantity in kg (optional)</label><input id="identify-weight" type="number" min="0.01" max="1000000" step="0.01" placeholder="e.g. 2.50">
@@ -231,13 +246,13 @@
   </dialog>
   <dialog class="tool-dialog" id="collection-dialog" aria-labelledby="collection-title">
     <button class="tool-close" type="button" aria-label="Close collection monitoring">×</button>
-    <h2 id="collection-title">Manage collections</h2><p>Log an overflowing bin and follow its pickup in this local demo.</p>
-    <form id="collection-form">
+    <h2 id="collection-title">Manage collections</h2><p>Simulate a collector assignment or update a pickup. All changes are saved on this device.</p>
+    <details class="overflow-entry"><summary>Report an overflowing bin</summary><form id="collection-form">
       <label for="bin-site">Bin location or site name</label><input id="bin-site" required maxlength="100" pattern=".*\S.*" placeholder="e.g. North entrance">
       <label for="complaint">Complaint details (optional)</label><textarea id="complaint" rows="2" maxlength="600" placeholder="Describe what needs collection"></textarea>
       <button class="button primary" type="submit">Report overflow</button>
-    </form>
-    <h3>Collection requests</h3><p id="collection-counts"></p><div id="collection-list" class="tool-list"></div><p class="tool-status" role="status"></p>
+    </form></details>
+    <h3>Collection requests</h3><p id="collection-counts"></p><p class="tool-status" role="status"></p><div id="collection-list" class="tool-list"></div>
   </dialog>
 </body>
 </html>

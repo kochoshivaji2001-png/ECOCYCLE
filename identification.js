@@ -40,7 +40,8 @@
     }
   };
   const materialNames = Object.keys(categories);
-  const label = name => name === "Organic waste" ? "Organic" : name;
+  const displayNames = { "Organic waste": "Organic", "Mixed waste": "Mixed Waste" };
+  const label = name => displayNames[name] || name;
   const modal = byId("identify-dialog");
   const input = byId("waste-photo");
   const preview = byId("photo-preview");
@@ -52,16 +53,23 @@
   const category = byId("photo-category");
   const status = byId("photo-status");
   const feedback = byId("identify-feedback");
+  const submit = form.querySelector('button[type="submit"]');
   let version = 0;
   let nextSample = 0;
   let thumbnail = "";
   let prediction = "";
   for (const name of materialNames) category.add(new Option(label(name), name));
 
+  function resetPrediction() {
+    prediction = "";
+    form.hidden = true;
+    byId("result-empty").hidden = false;
+    feedback.textContent = "";
+  }
+
   function clearImage() {
     version++;
     thumbnail = "";
-    prediction = "";
     input.value = "";
     preview.hidden = true;
     preview.removeAttribute("src");
@@ -69,27 +77,29 @@
     remove.hidden = true;
     drop.classList.remove("has-image", "drag-active");
     identify.disabled = true;
+    submit.disabled = false;
     form.reset();
-    form.hidden = true;
-    byId("result-empty").hidden = false;
-    feedback.textContent = "";
+    resetPrediction();
     status.textContent = "";
   }
 
   async function readUpload(files) {
-    clearImage();
-    const current = version;
+    const current = ++version;
     const file = files[0];
-    if (files.length !== 1 || !file) {
-      status.textContent = "Choose one image at a time.";
-      return;
-    }
-    if (!file.size || file.size > 5 * 1024 * 1024) {
-      status.textContent = "Choose a non-empty image of 5 MB or less.";
-      return;
-    }
+    input.value = "";
+    drop.classList.remove("drag-active");
+    identify.disabled = true;
+    submit.disabled = true;
     status.textContent = "Preparing preview…";
     try {
+      if (files.length !== 1 || !file) {
+        status.textContent = "Choose one image at a time.";
+        return;
+      }
+      if (!file.size || file.size > 5 * 1024 * 1024) {
+        status.textContent = "Choose a non-empty image of 5 MB or less.";
+        return;
+      }
       const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
       if (current !== version) return;
       const jpeg = [255, 216, 255].every((n, i) => bytes[i] === n);
@@ -101,16 +111,21 @@
       const photo = await preparePhoto(file, 384);
       if (current !== version) return;
       if (!photo.startsWith("data:image/jpeg;base64,")) throw new Error("Preview unavailable");
+      resetPrediction();
       thumbnail = photo;
       preview.src = photo;
       preview.hidden = false;
       drop.classList.add("has-image");
       remove.hidden = false;
       browse.textContent = "Replace image";
-      identify.disabled = false;
       status.textContent = file.name + " is ready.";
     } catch {
       if (current === version) status.textContent = "This image could not be read. Try another JPG or PNG.";
+    } finally {
+      if (current === version) {
+        identify.disabled = !thumbnail || Boolean(prediction);
+        submit.disabled = false;
+      }
     }
   }
 
@@ -159,7 +174,7 @@
 
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (!modal.open || !thumbnail || !prediction) return;
+    if (!modal.open || submit.disabled || !thumbnail || !prediction) return;
     // Limit the encoded preview to 64 KiB of characters before attempting a storage write.
     const entry = createReport({
       source: "identification-demo", material: category.value, outcome: "reported",

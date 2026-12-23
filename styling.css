@@ -140,7 +140,7 @@ details p { padding: 0 28px 20px 0; }
 .report-table details p { padding: 7px 0 0; }
 .report-table details img { width: 100%; max-width: 180px; margin-top: 8px; border-radius: 7px; }
 #log-description:not(:empty) { padding: 18px; border-radius: 10px; background: var(--cream); }
-#notice:not(:empty) { margin-top: 15px; }
+#notice:not(:empty) { margin-top: 15px; padding: 12px 16px; border-left: 4px solid var(--lime); border-radius: 6px; background: var(--cream); color: var(--forest); overflow-wrap: anywhere; }
 footer { background: var(--forest); padding-block: 29px; }
 footer .brand, footer .text-link { color: white; }
 footer .brand svg { color: var(--lime); }
@@ -286,6 +286,42 @@ textarea { width: 100%; font: inherit; border: 1px solid #a8b7a7; border-radius:
 .role-workspace .tool-list { overflow-wrap: anywhere; }
 .role-workspace .tool-record form { max-width: 400px; }
 .role-workspace .tool-record form button { margin-top: 10px; }
+
+/* Collection monitoring */
+.collection-heading { margin: 26px 0 5px; color: var(--forest); }
+.collection-note { font-size: .9rem; color: var(--muted); }
+.collection-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 16px 0 8px; }
+.collection-metrics > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: #f4f7ed; color: var(--forest); }
+.collection-metrics > div:first-child { background: var(--forest); color: white; }
+.collection-metrics dt, .pickup-card dt { font-size: .8rem; font-weight: 650; }
+.collection-metrics dd { margin-top: 5px; font: 650 1.8rem/1.15 Manrope, sans-serif; }
+.collection-metrics > div:first-child dd { color: var(--lime); }
+.pickup-badge { display: inline-flex; align-items: center; justify-self: start; gap: 6px; padding: 4px 9px; border-radius: 20px; font: 650 .78rem/1.4 "DM Sans", sans-serif; white-space: nowrap; }
+.pickup-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pickup-0 { color: #705019; background: #f8efda; }
+.pickup-1 { color: #365767; background: #e6f0f2; }
+.pickup-2 { color: #3a571a; background: #ebf5d9; }
+.pickup-3 { color: var(--white); background: var(--forest); }
+#collection-dialog { width: min(900px, calc(100% - 24px)); }
+#collection-list, #workspace-collector #workspace-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; align-items: start; }
+.pickup-card { min-width: 0; padding: 18px; border-top: 3px solid var(--green); animation: identify-appear .18s ease-out; }
+.pickup-card header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.pickup-card header strong { font: 700 1.15rem Manrope, sans-serif; color: var(--forest); }
+.pickup-card small { display: block; margin: 6px 0 12px; color: var(--muted); }
+.pickup-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pickup-card dt { color: var(--muted); }
+.pickup-card dd { margin: 3px 0 0; font: .94rem/1.45 "DM Sans", sans-serif; }
+.pickup-card form, #claim-form { display: grid; justify-items: start; gap: 8px; }
+.pickup-card form label, #claim-form label { margin: 5px 0 0; }
+#claim-panel, .overflow-entry { margin-top: 15px; border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; }
+#claim-panel summary, .overflow-entry summary { display: list-item; list-style: revert; color: var(--forest); font-size: 1rem; }
+#claim-form, .overflow-entry form { padding-bottom: 16px; }
+#collector-panel .collection-note, #pickup-feedback:not(:empty) { margin-top: 16px; }
+@media (max-width: 650px) {
+  .collection-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .collection-metrics > div:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .collection-metrics > div:first-child dd { margin: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
