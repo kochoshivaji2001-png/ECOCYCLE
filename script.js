@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 // Each saved report has its own key. Older recovery entries use the same namespace.
 const entryPrefix = "ecocycle.recovery.v1.";
@@ -20,8 +20,9 @@ let imageVersion = 0;
 function parseEntry(raw, key) {
   try {
     const entry = JSON.parse(raw);
-    if (!materials.has(entry?.material) || !Number.isFinite(entry.weight) ||
-        entry.weight <= 0 || entry.weight > 1000000 || typeof entry.date !== "string" ||
+    const optionalWeight = entry?.source === "identification-demo" && entry.weight === null;
+    if (!materials.has(entry?.material) || (!optionalWeight && (!Number.isFinite(entry.weight) ||
+        entry.weight <= 0 || entry.weight > 1000000)) || typeof entry.date !== "string" ||
         !Number.isFinite(Date.parse(entry.date))) return null;
     entry.outcome ??= "recovered";
     if (!["reported", "recovered"].includes(entry.outcome)) return null;
@@ -52,10 +53,14 @@ function element(tag, content) {
   return node;
 }
 
+function reportQuantity(weight) {
+  return Number.isFinite(weight) ? weightFormat.format(weight) + " kg" : "Quantity unrecorded";
+}
+
 function reportRow(entry) {
   const row = document.createElement("tr");
   const values = [entry.id, entry.material, entry.site || "Unrecorded",
-    weightFormat.format(entry.weight) + " kg", dateFormat.format(new Date(entry.date)), entry.pickup];
+    reportQuantity(entry.weight), dateFormat.format(new Date(entry.date)), entry.pickup];
   const headings = ["Report ID", "Category", "Location", "Quantity", "Submitted", "Collection status"];
   values.forEach((value, i) => {
     const cell = element("td", value);
@@ -106,16 +111,16 @@ function reportsWithPickup() {
 
 function renderDashboard() {
   const entries = reportsWithPickup();
-  const reportIds = new Set(entries.map(entry => entry.id));
+  const weighedReports = new Set(entries.filter(entry => entry.weight !== null).map(entry => entry.id));
   const categories = new Set(entries.map(entry => entry.material));
   let total = 0;
   let recovered = 0;
   for (const entry of entries) {
-    total += entry.weight;
+    total += entry.weight ?? 0;
     if (entry.outcome === "recovered") recovered += entry.weight;
   }
   for (const [, batch] of trackerRecords("batch")) {
-    if (!reportIds.has(batch.reportId)) total += batch.weight;
+    if (!weighedReports.has(batch.reportId)) total += batch.weight;
     if (batch.step === 3) recovered += batch.yieldKg;
     categories.add(batch.material);
   }
@@ -133,13 +138,13 @@ filters.addEventListener("submit", event => event.preventDefault());
 filters.addEventListener("input", () => showReports(reportsWithPickup()));
 
 // Store a small JPEG with the report to keep local image storage economical.
-async function preparePhoto(file) {
+async function preparePhoto(file, maxSide = 640) {
   const image = new Image();
   const url = URL.createObjectURL(file);
   try {
     image.src = url;
     await image.decode();
-    const scale = Math.min(1, 640 / Math.max(image.width, image.height));
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
@@ -187,6 +192,29 @@ document.querySelectorAll("[data-record]").forEach(button => {
 });
 byId("cancel").addEventListener("click", () => dialog.close());
 form.elements.description.addEventListener("input", () => form.elements.description.setCustomValidity(""));
+function createReport(fields) {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const suffix = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return {
+    ...fields, id: "ECO-" + suffix.toUpperCase(),
+    owner: DemoAccounts.current()?.email || "", date: new Date().toISOString()
+  };
+}
+
+function persistReport(entry) {
+  localStorage.setItem(entryPrefix + entry.id.slice(4).toLowerCase(), JSON.stringify(entry));
+}
+
+function showSubmittedReport(confirmation) {
+  filters.reset();
+  renderDashboard();
+  location.hash = "dashboard";
+  byId("dashboard").scrollIntoView();
+  notice.textContent = confirmation;
+  notice.tabIndex = -1;
+  notice.focus({ preventScroll: true });
+}
+
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (byId("submit-report").disabled) return;
@@ -196,22 +224,18 @@ form.addEventListener("submit", event => {
     form.elements.description.reportValidity();
     return;
   }
-  const suffix = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-  const entry = {
-    id: "ECO-" + suffix.toUpperCase(),
-    owner: DemoAccounts.current()?.email || "",
+  const entry = createReport({
     reporter: form.elements.reporter.value.trim(),
     material: form.elements.material.value,
     weight: form.elements.weight.valueAsNumber,
     site: form.elements.site.value.trim(),
     description,
     photo: reportPreview.getAttribute("src") || "",
-    outcome: form.elements.outcome.value,
-    date: new Date().toISOString()
-  };
+    outcome: form.elements.outcome.value
+  });
   let confirmation = entry.id + " submitted and saved on this device.";
   try {
-    localStorage.setItem(entryPrefix + suffix, JSON.stringify(entry));
+    persistReport(entry);
   } catch (error) {
     if (error.name === "QuotaExceededError") {
       byId("report-feedback").textContent = "Device storage is full. Remove the photo or free space, then submit again.";
@@ -220,14 +244,10 @@ form.addEventListener("submit", event => {
     sessionEntries.push(entry);
     confirmation = entry.id + " submitted for this visit. Browser storage is unavailable.";
   }
-  filters.reset();
-  renderDashboard();
-  notice.textContent = confirmation;
   form.reset();
   previewReportPhoto();
   dialog.close();
-  location.hash = "dashboard";
-  byId("dashboard").scrollIntoView();
+  showSubmittedReport(confirmation);
 });
 
 // Navigation and section highlighting
@@ -276,9 +296,7 @@ updateNavigation();
 
 // Innovation tools share the material names already accepted by waste reports.
 const demoMaterials = [...materials].filter(material => material !== "Other");
-for (const id of ["photo-category", "batch-material"]) {
-  document.getElementById(id).replaceChildren(...demoMaterials.map(name => new Option(name, name)));
-}
+byId("batch-material").replaceChildren(...demoMaterials.map(name => new Option(name, name)));
 document.querySelectorAll("[data-tool]").forEach(button => {
   button.addEventListener("click", () => {
     const tool = document.getElementById(button.dataset.tool);
@@ -288,94 +306,6 @@ document.querySelectorAll("[data-tool]").forEach(button => {
 });
 document.querySelectorAll(".tool-close").forEach(button => {
   button.addEventListener("click", () => button.closest("dialog").close());
-});
-
-// Lightweight visual heuristic for the identification demo.
-const photoInput = document.getElementById("waste-photo");
-const photoPreview = document.getElementById("photo-preview");
-const photoStatus = document.getElementById("photo-status");
-const identityForm = document.getElementById("identity-form");
-let previewURL = "";
-const guidance = {
-  Plastic: "Empty the container and check which plastic types your local recycling service accepts.",
-  Paper: "Keep clean, dry sheets and cardboard together. Separate food-soiled paper.",
-  Metal: "Place empty food and drink cans in the metal stream accepted by your collector.",
-  Glass: "Separate empty glass bottles and jars from ceramics and other glass items.",
-  "Organic waste": "Put accepted food scraps and plant matter in the organics collection.",
-  "E-waste": "Keep electronics separate and use a designated electronics collection point."
-};
-function showGuidance() {
-  byId("sorting-guidance").textContent = guidance[byId("photo-category").value] || "Select a category for sorting guidance.";
-}
-byId("photo-category").addEventListener("change", showGuidance);
-
-function suggestMaterial(image) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 32;
-  const context = canvas.getContext("2d");
-  context.drawImage(image, 0, 0, 32, 32);
-  const { data } = context.getImageData(0, 0, 32, 32);
-  const votes = new Map(demoMaterials.map(name => [name, 0]));
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue;
-    const [r, g, b] = data.subarray(i, i + 3);
-    const brightness = (r + g + b) / 3;
-    const spread = Math.max(r, g, b) - Math.min(r, g, b);
-    let material = "Plastic";
-    if (brightness < 55) material = "E-waste";
-    else if (spread < 30) material = brightness > 185 ? "Paper" : "Metal";
-    else if (g > r && b > r && Math.abs(b - g) < 50) material = "Glass";
-    else if (g > b && (g >= r || r - g < 60)) material = "Organic waste";
-    votes.set(material, votes.get(material) + 1);
-  }
-  const [material, count] = [...votes].sort((a, b) => b[1] - a[1])[0];
-  return count > 0 ? material : "";
-}
-
-function resetPhoto() {
-  photoPreview.hidden = true;
-  identityForm.hidden = true;
-  photoPreview.removeAttribute("src");
-  URL.revokeObjectURL(previewURL);
-  previewURL = "";
-  photoStatus.textContent = "";
-}
-photoInput.addEventListener("change", async () => {
-  resetPhoto();
-  const file = photoInput.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  previewURL = url;
-  photoPreview.src = url;
-  photoStatus.textContent = "Reading image…";
-  try {
-    await photoPreview.decode();
-    if (url !== previewURL) return;
-    const suggested = suggestMaterial(photoPreview);
-    document.getElementById("photo-category").value = suggested;
-    showGuidance();
-    photoPreview.hidden = false;
-    identityForm.hidden = false;
-    photoStatus.textContent = suggested ? "Demo suggestion: " + suggested : "Choose the category for this image.";
-  } catch {
-    if (url === previewURL) {
-      resetPhoto();
-      photoStatus.textContent = "This image could not be read. Try a JPEG, PNG, or WebP image.";
-    }
-  }
-});
-document.getElementById("identify-dialog").addEventListener("close", () => {
-  resetPhoto();
-  photoInput.value = "";
-});
-identityForm.addEventListener("submit", event => {
-  event.preventDefault();
-  form.elements.material.value = document.getElementById("photo-category").value;
-  byId("report-image").files = photoInput.files;
-  previewReportPhoto();
-  identityForm.closest("dialog").close();
-  dialog.showModal();
-  form.elements.weight.focus();
 });
 
 // One storage key per batch or request keeps unrelated records independent.
@@ -392,7 +322,8 @@ const nextActions = {
 const workers = ["Worker A", "Worker B", "Worker C"];
 const resources = {
   "Paper": "Paper pulp", "Plastic": "Plastic flakes", "Metal": "Scrap metal",
-  "Glass": "Glass cullet", "Organic waste": "Compost", "E-waste": "Reusable electronic components"
+  "Glass": "Glass cullet", "Organic waste": "Compost", "E-waste": "Reusable electronic components",
+  "Mixed waste": "Sorted materials"
 };
 
 function trackerRecords(kind) {
@@ -441,7 +372,7 @@ function batchCandidates() {
   const linked = new Set(trackerRecords("batch").map(([, batch]) => batch.reportId));
   return reportsWithPickup().filter(entry => entry.pickup === "Collected" && entry.outcome === "reported" &&
     demoMaterials.includes(entry.material) && !linked.has(entry.id)).map(entry => ({
-      ...entry, weight: Number.isFinite(entry.collectedKg) ? Math.min(entry.collectedKg, entry.weight) : entry.weight
+      ...entry, weight: Number.isFinite(entry.collectedKg) ? Math.min(entry.collectedKg, entry.weight ?? Infinity) : entry.weight
     }));
 }
 
@@ -449,7 +380,7 @@ function syncBatchFields() {
   const source = byId("batch-source").selectedOptions[0];
   const linked = Boolean(source?.value);
   byId("batch-material").disabled = linked;
-  byId("batch-weight").readOnly = linked;
+  byId("batch-weight").readOnly = linked && Boolean(source.dataset.weight);
   if (linked) {
     byId("batch-material").value = source.dataset.material;
     byId("batch-weight").value = source.dataset.weight;
@@ -462,9 +393,9 @@ function refreshBatchSources() {
   const previous = source.value;
   source.replaceChildren(new Option("New material intake", ""));
   for (const entry of batchCandidates()) {
-    const option = new Option(entry.id + " · " + entry.material + " · " + entry.weight + " kg", entry.id);
+    const option = new Option(entry.id + " · " + entry.material + " · " + reportQuantity(entry.weight), entry.id);
     option.dataset.material = entry.material;
-    option.dataset.weight = entry.weight;
+    option.dataset.weight = entry.weight ?? "";
     source.add(option);
   }
   source.value = previous;
@@ -589,7 +520,7 @@ document.getElementById("batch-form").addEventListener("submit", event => {
   saveToolRecord("batch", {
     reportId,
     material: source ? source.material : byId("batch-material").value,
-    weight: source ? source.weight : byId("batch-weight").valueAsNumber,
+    weight: source?.weight ?? byId("batch-weight").valueAsNumber,
     step: 0
   }, reportId ? toolPrefix + "batch." + reportId : undefined);
   event.currentTarget.reset();
@@ -640,7 +571,7 @@ function renderWorkspace(reports, total, recovered) {
       title = "Your submitted reports";
       empty = "Reports you submit while signed in will appear here.";
       rows = reports.filter(report => report.owner === profile.email).map(report =>
-        workspaceSummary(report.id + " · " + report.material, [report.site, weightFormat.format(report.weight) + " kg", report.pickup].join(" · ")));
+        workspaceSummary(report.id + " · " + report.material, [report.site || "Location unrecorded", reportQuantity(report.weight), report.pickup].join(" · ")));
       break;
     case "collector":
       title = "Your assigned pickups";
@@ -651,7 +582,7 @@ function renderWorkspace(reports, total, recovered) {
     case "facility":
       title = "Incoming materials";
       empty = "Collected reports ready for a recycling batch will appear here.";
-      rows = batchCandidates().map(report => workspaceSummary(report.id, report.material + " · " + weightFormat.format(report.weight) + " kg received"));
+      rows = batchCandidates().map(report => workspaceSummary(report.id, report.material + " · " + reportQuantity(report.weight)));
       break;
     case "administrator": {
       title = "Platform overview";

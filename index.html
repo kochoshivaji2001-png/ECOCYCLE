@@ -7,9 +7,10 @@
   <meta name="description" content="ECOCYCLE explores AI-powered waste management, material recovery, and the circular economy.">
   <title>ECOCYCLE – AI-Powered Smart Waste Management &amp; Resource Recovery Platform</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23218653' d='M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styling.css?v=workspace-2">
+  <link rel="stylesheet" href="styling.css?v=identification-1">
   <script src="accounts.js" defer></script>
-  <script src="script.js?v=accounts-1" defer></script>
+  <script src="script.js?v=identification-1" defer></script>
+  <script src="identification.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -77,7 +78,7 @@
           <div class="feature-art scan-art" aria-hidden="true">
             <svg viewBox="0 0 180 90"><g class="art-line"><path d="M54 28V14h16m40 0h16v14m0 33v14h-16m-40 0H54V61"/><path fill="#d6e9bd" d="M84 23h12v9c0 5 8 8 8 15v18q0 4-4 4H80q-4 0-4-4V47c0-7 8-10 8-15Z"/><path d="M83 22h14v6H83zM77 53h26m-26 6h26"/><path stroke="#218653" d="M45 44h90"/></g></svg>
           </div>
-          <div class="feature-body"><h3>AI-Based Waste Identification</h3><p>Upload a waste photo, review its suggested category, and correct the material before reporting.</p>
+          <div class="feature-body"><h3>AI-Based Waste Identification</h3><p>Try a simulated classification, choose the material that matches your photo, and submit a waste report.</p>
             <button class="feature-action" type="button" data-tool="identify-dialog">Identify waste <svg class="icon"><use href="#arrow"/></svg></button></div>
         </article>
         <article class="feature-card">
@@ -162,7 +163,7 @@
       <div class="report-fields">
       <label for="reporter">Reporter name</label><input id="reporter" name="reporter" required maxlength="80" pattern=".*\S.*">
       <label for="material">Material</label>
-      <select id="material" name="material" required><option value="">Choose a material</option><option>Paper</option><option>Plastic</option><option>Glass</option><option>Metal</option><option>Organic waste</option><option>E-waste</option><option>Other</option></select>
+      <select id="material" name="material" required><option value="">Choose a material</option><option>Paper</option><option>Plastic</option><option>Glass</option><option>Metal</option><option>Organic waste</option><option>E-waste</option><option>Mixed waste</option><option>Other</option></select>
       <label for="weight">Weight (kg)</label>
       <input type="number" id="weight" name="weight" min="0.01" max="1000000" step="0.01" placeholder="e.g. 2.50" required>
       <label for="outcome">Recovery status</label>
@@ -179,15 +180,43 @@
   </dialog>
   <dialog class="tool-dialog" id="identify-dialog" aria-labelledby="identify-title">
     <button class="tool-close" type="button" aria-label="Close identification">×</button>
-    <h2 id="identify-title">Identify waste</h2><p>This local demo uses image colors to suggest a material. Review the result before reporting.</p>
-    <label for="waste-photo">Waste image</label><input id="waste-photo" type="file" accept="image/*">
-    <img id="photo-preview" alt="Your uploaded waste item" hidden>
-    <p id="photo-status" role="status"></p>
-    <form id="identity-form" hidden>
-      <label for="photo-category">Confirm or correct the category</label><select id="photo-category" required></select>
-      <p id="sorting-guidance" aria-live="polite"></p>
-      <button type="submit" class="button primary">Use in waste report</button>
-    </form>
+    <header class="identify-header">
+      <p class="eyebrow"><span class="rule"></span> Simulated classification</p>
+      <h2 id="identify-title">Identify waste</h2>
+      <p>This demo cycles through sample categories independently of your image. Choose the category that matches your item before reporting.</p>
+    </header>
+    <div class="identify-grid">
+      <section class="identify-card" aria-labelledby="upload-heading">
+        <h3 id="upload-heading">Waste image</h3>
+        <div id="photo-drop">
+          <svg class="upload-icon icon" aria-hidden="true"><use href="#scan"/></svg>
+          <strong id="drop-caption">Drop your image here</strong>
+          <img id="photo-preview" alt="Preview of your waste image" hidden>
+          <small>JPG, JPEG or PNG · Up to 5 MB</small>
+          <input id="waste-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+          <button type="button" id="browse-photo" class="button secondary">Browse image</button>
+          <button type="button" id="remove-waste-photo" class="text-link remove-photo" hidden>Remove image</button>
+        </div>
+        <p id="photo-status" role="status"></p>
+        <button id="identify-waste" type="button" class="button primary" disabled>Identify Waste <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </section>
+      <section class="identify-card" aria-labelledby="result-heading">
+        <h3 id="result-heading">Identification result</h3>
+        <p id="result-empty">Add an image and select Identify Waste to see a sample prediction.</p>
+        <form id="identity-form" hidden>
+          <p class="prediction">Demo prediction <strong id="prediction"></strong></p>
+          <label for="photo-category">Confirm or correct category</label><select id="photo-category" required></select>
+          <div class="identify-guidance" aria-live="polite">
+            <h4><span id="material-icon" aria-hidden="true"></span> <span id="guidance-heading"></span></h4>
+            <dl><dt>Segregation</dt><dd id="segregation"></dd><dt>Recycling</dt><dd id="recycling"></dd><dt>Environmental handling</dt><dd id="handling"></dd></dl>
+          </div>
+          <label for="identify-site">Location (optional)</label><input id="identify-site" maxlength="120" placeholder="e.g. North entrance">
+          <label for="identify-weight">Quantity in kg (optional)</label><input id="identify-weight" type="number" min="0.01" max="1000000" step="0.01" placeholder="e.g. 2.50">
+          <button type="submit" class="button primary">Submit Waste Report</button>
+          <p id="identify-feedback" role="status"></p>
+        </form>
+      </section>
+    </div>
   </dialog>
   <dialog class="tool-dialog" id="batch-dialog" aria-labelledby="batch-title">
     <button class="tool-close" type="button" aria-label="Close material tracking">×</button>
