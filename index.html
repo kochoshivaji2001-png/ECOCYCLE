@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F5F5EA">
-  <meta name="description" content="ECOCYCLE explores AI-powered waste management, material recovery, and the circular economy.">
-  <title>ECOCYCLE – AI-Powered Smart Waste Management &amp; Resource Recovery Platform</title>
+  <meta name="description" content="Explore simulated waste identification, collection and material recovery in the ECOCYCLE browser demo.">
+  <title>ECOCYCLE · Waste reporting and recovery demo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23218653' d='M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styling.css?v=recovery-1">
-  <script src="accounts.js" defer></script>
+  <link rel="stylesheet" href="styling.css?v=platform-9">
+  <script src="accounts.js?v=platform-9" defer></script>
   <script src="recovery.js" defer></script>
-  <script src="script.js?v=recovery-1" defer></script>
+  <script src="dashboards.js?v=platform-9" defer></script>
+  <script src="script.js?v=platform-9" defer></script>
   <script src="identification.js" defer></script>
 </head>
 <body>
@@ -34,7 +35,7 @@
       <nav id="main-nav" aria-label="Main navigation">
         <a href="#home" aria-current="location">Home</a><a href="#about">About</a><a href="#innovations">Innovations</a><a href="#solutions">Solutions</a>
         <a id="account-link" href="account.html#login">Log in</a>
-        <a class="dashboard-link" href="#dashboard"><svg class="icon"><use href="#grid"/></svg>Dashboard</a>
+        <a class="dashboard-link" href="#dashboard"><svg class="icon"><use href="#grid"/></svg><span id="public-dashboard-label">Dashboard</span></a>
       </nav>
     </div>
   </header>
@@ -44,7 +45,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="status-dot"></span> Environmental technology</p>
           <h1>Waste Less.<br><em>Recover More.</em></h1>
-          <p class="subtitle">Building a smarter and cleaner future through AI-powered waste management.</p>
+          <p class="subtitle">Try a simulated waste identification, report a pickup, and follow materials through recycling and recovery.</p>
           <div class="actions">
             <button type="button" class="button primary" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button>
             <a class="button secondary" href="#solutions">Explore Solutions <svg class="icon"><use href="#diagonal"/></svg></a>
@@ -130,27 +131,72 @@
       </div>
     </section>
     <section class="shell section dashboard role-workspace" hidden aria-labelledby="workspace-heading">
-      <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Demo workspace</p><h2 id="workspace-heading"></h2></div>
-        <button class="button secondary" type="button" id="logout">Log out</button></div>
-      <p id="workspace-account" role="status"></p>
+      <aside class="workspace-sidebar">
+        <p class="sidebar-role" id="sidebar-role"></p>
+        <button id="workspace-menu" type="button" aria-expanded="false" aria-controls="workspace-links">Dashboard menu ▾</button>
+        <div id="workspace-links" role="navigation" aria-label="Dashboard sections">
+          <a data-view="overview">Overview</a><a data-view="records">Records</a>
+          <a data-view="identification" data-for="citizen">Identification history</a>
+          <a data-view="materials" data-for="facility">Material breakdown</a>
+          <a data-view="activity">Recent activity</a>
+          <a data-view="manage" data-for="administrator">Manage demo data</a>
+          <a data-view="profile">My profile</a>
+        </div>
+        <button type="button" id="logout">Log out</button>
+      </aside>
+      <div class="workspace-content">
+      <header class="workspace-header"><p class="eyebrow"><span class="rule"></span> Demo workspace</p><h1 id="workspace-heading" tabindex="-1"></h1>
+        <p id="workspace-account"></p></header>
+      <div data-pane="overview">
+      <dl id="workspace-metrics" class="workspace-metrics" aria-label="Dashboard statistics"></dl>
       <div class="workspace-actions">
-        <button type="button" class="button primary" data-for="citizen" data-record>Report waste</button>
+        <button type="button" class="button primary" data-for="citizen" data-record>Submit new waste report</button>
         <button type="button" class="button secondary" data-for="citizen" data-tool="identify-dialog">Identify an image</button>
-        <a class="button secondary" data-for="citizen collector" href="#dashboard">Track collections</a>
+        <a class="button secondary" data-for="citizen" href="#workspace-citizen/records">Track collections</a>
         <button type="button" class="button secondary" data-for="citizen collector" data-tool="batch-dialog">View waste journeys</button>
         <button type="button" class="button primary" data-for="facility administrator" data-tool="batch-dialog">Manage recycling batches</button>
         <button type="button" class="button secondary" data-for="administrator" data-tool="collection-dialog">Manage collections</button>
-        <a class="button secondary" data-for="administrator" href="#dashboard">Monitor reports</a>
+        <a class="button secondary" data-for="administrator" href="#workspace-administrator/records">Monitor reports</a>
       </div>
       <div id="collector-panel" hidden>
         <p class="collection-note">Assignments and pickup estimates are simulated on this device.</p>
-        <details id="claim-panel"><summary>Assign yourself a pickup</summary>
+        <details id="claim-panel"><summary id="claim-heading">Pending pickups</summary>
           <form id="claim-form"><label for="claim-request">Pending requests</label><select id="claim-request" required></select>
             <button class="button primary" type="submit">Mark Assigned</button></form>
         </details>
       </div>
       <p id="pickup-feedback" role="status"></p>
       <h3 id="workspace-list-title"></h3><div id="workspace-list" class="tool-list"></div>
+      <div class="platform-stats" data-for="administrator">
+        <section><h3>Collection status</h3><dl class="workspace-facts" id="collection-breakdown"></dl></section>
+        <section><h3>Recycling and recovery</h3><dl class="workspace-facts" id="recycling-breakdown"></dl></section>
+      </div>
+      <section data-for="facility administrator"><h3 id="activity-preview-heading">Recent activity</h3>
+        <ol id="activity-preview" class="activity-feed"></ol></section>
+      </div>
+      <section data-pane="records" hidden><h3 id="role-records-heading">Records</h3>
+        <div id="role-table" class="report-table" data-heading="role-records-heading"></div></section>
+      <section data-pane="identification" hidden><h3 id="identification-heading">Identification history</h3>
+        <p>Image identifications you have submitted as reports.</p>
+        <div id="identification-history" class="report-table" data-heading="identification-heading"></div></section>
+      <section data-pane="materials" hidden><h3 id="materials-heading">Material breakdown</h3>
+        <p>Received weight comes from recorded batch intakes. Each linked report and batch count once per stage.</p>
+        <div id="material-breakdown" class="report-table" data-heading="materials-heading"></div></section>
+      <section data-pane="activity" hidden><h3 id="activity-heading">Recent activity</h3><ol id="role-activity" class="activity-feed"></ol></section>
+      <section data-pane="profile" hidden><h3>My profile</h3><dl id="profile-facts" class="workspace-facts"></dl></section>
+      <section data-pane="manage" hidden><h3>Manage demo data</h3>
+        <form id="role-editor" class="demo-editor"><h4>Change a user’s role</h4>
+          <label>Demo account<select id="edit-account" required></select></label>
+          <label>Dashboard role<select id="edit-role" required></select></label>
+          <button type="submit" class="button primary">Save role</button></form>
+        <form id="location-editor" class="demo-editor"><h4>Correct a report location</h4>
+          <label>Waste report<select id="edit-report" required></select></label>
+          <label>Collection location<input id="edit-site" maxlength="120" required pattern=".*\S.*"></label>
+          <button type="submit" class="button primary">Save location</button></form>
+        <p id="admin-feedback" role="status"></p>
+      </section>
+      <p class="workspace-disclosure">Frontend demo · Roles and records are stored in this browser. Anyone using it can edit them. Role checks provide no secure authentication or access control.</p>
+      </div>
     </section>
     <section class="shell section dashboard" id="dashboard" aria-labelledby="dashboard-heading">
       <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2></div>
@@ -212,7 +258,7 @@
           <strong id="drop-caption">Drop your image here</strong>
           <img id="photo-preview" alt="Preview of your waste image" hidden>
           <small>JPG, JPEG or PNG · Up to 5 MB</small>
-          <input id="waste-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+          <input id="waste-photo" type="file" aria-label="Waste image for simulated identification" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
           <button type="button" id="browse-photo" class="button secondary">Browse image</button>
           <button type="button" id="remove-waste-photo" class="text-link remove-photo" hidden>Remove image</button>
         </div>
@@ -265,6 +311,12 @@
       <button class="button primary" type="submit">Report overflow</button>
     </form></details>
     <h3>Collection requests</h3><p id="collection-counts"></p><p class="tool-status" role="status"></p><div id="collection-list" class="tool-list"></div>
+  </dialog>
+  <dialog id="confirm-action" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+    <form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-detail"></p>
+      <div class="form-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button>
+        <button class="button primary" id="confirm-save" value="save">Confirm</button></div>
+    </form>
   </dialog>
 </body>
 </html>

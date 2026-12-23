@@ -177,7 +177,7 @@
     if (!modal.open || submit.disabled || !thumbnail || !prediction) return;
     // Limit the encoded preview to 64 KiB of characters before attempting a storage write.
     const entry = createReport({
-      source: "identification-demo", material: category.value, outcome: "reported",
+      source: "identification-demo", predictedMaterial: prediction, material: category.value, outcome: "reported",
       site: byId("identify-site").value.trim(), weight: byId("identify-weight").valueAsNumber,
       photo: thumbnail.length <= 65536 ? thumbnail : ""
     });

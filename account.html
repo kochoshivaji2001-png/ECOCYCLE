@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#123D2B">
   <title>Demo account · ECOCYCLE</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styling.css?v=workspace-2">
-  <link rel="stylesheet" href="account.css?v=1">
-  <script src="accounts.js" defer></script>
+  <link rel="stylesheet" href="styling.css?v=platform-9">
+  <link rel="stylesheet" href="account.css?v=platform-9">
+  <script src="accounts.js?v=platform-9" defer></script>
 </head>
 <body class="account-page">
   <svg class="symbols" aria-hidden="true"><symbol id="brand-icon" viewBox="0 0 40 40"><path fill="currentColor" d="M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z"/></symbol></svg>
@@ -21,43 +21,59 @@
       <a class="back-home" href="index.html#home">← Back to home</a>
       <div class="account-card">
         <p class="eyebrow"><span class="rule"></span> Demo account</p>
+        <noscript><p>Enable JavaScript in your browser to sign in or create a demo account.</p></noscript>
         <section id="login" aria-labelledby="login-heading">
           <h1 id="login-heading">Welcome back.</h1>
-          <p>Log in to your role’s ECOCYCLE workspace.</p>
+          <p>Choose your dashboard role or use the role saved on your demo account.</p>
           <form id="login-form" class="auth-form" autocomplete="off">
+            <label for="login-role">Dashboard role</label>
+            <select id="login-role">
+              <option value="">Use my account’s role</option>
+              <option value="citizen">Citizen</option>
+              <option value="collector">Waste Collector</option>
+              <option value="facility">Recycling Facility</option>
+              <option value="administrator">Administrator</option>
+            </select>
             <label for="login-id">Demo email or username</label><input id="login-id" type="text" placeholder="river or river@example.test" maxlength="80" autocapitalize="none" spellcheck="false" required>
             <label for="login-password">Demo password</label><div class="password-field"><input id="login-password" type="password" autocomplete="off" required maxlength="80"><button type="button" class="reveal" data-reveal="login-password" aria-label="Show demo password" aria-pressed="false">Show</button></div>
             <div class="auth-options"><label class="check-label"><input id="remember" type="checkbox"> Remember me</label><a href="#forgot">Forgot password?</a></div>
-            <button class="button primary auth-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
+            <button class="button primary auth-submit" type="submit" disabled>Log in <span aria-hidden="true">→</span></button>
           </form>
           <p class="auth-switch">New to ECOCYCLE? <a href="#register">Create a demo account</a></p>
         </section>
         <section id="register" aria-labelledby="register-heading" hidden>
           <h1 id="register-heading">Create an account.</h1>
-          <p>Use fictional details. Only your demo email alias and role are saved.</p>
+          <p>Use fictional details. Your demo name, email alias and role are saved on this device.</p>
           <form id="register-form" class="auth-form" autocomplete="off">
             <label for="full-name">Full name (fictional)</label><input id="full-name" maxlength="80" placeholder="River Green" pattern=".*\S.*" required>
             <label for="register-email">Demo email address</label><input id="register-email" type="email" maxlength="72" placeholder="river@example.test" aria-describedby="alias-hint" autocapitalize="none" spellcheck="false" required>
             <small id="alias-hint">Use @example.test. The part before @ is your username.</small>
             <div class="auth-pair"><div><label for="demo-mobile">Demo mobile number</label><input id="demo-mobile" type="tel" inputmode="numeric" pattern="0{8}[0-9]{2}" maxlength="10" value="0000000000" title="Use a fictional number from 0000000000 to 0000000099." required></div>
               <div><label for="demo-city">City or village (fictional)</label><input id="demo-city" maxlength="80" placeholder="Greenfield" pattern=".*\S.*" required></div></div>
-            <label for="register-role">Demo role</label><select id="register-role" required><option value="">Choose your role</option></select>
+            <label for="register-role">Demo role</label>
+            <select id="register-role" required>
+              <option value="">Choose your role</option>
+              <option value="citizen">Citizen</option>
+              <option value="collector">Waste Collector</option>
+              <option value="facility">Recycling Facility</option>
+              <option value="administrator">Administrator</option>
+            </select>
             <div class="auth-pair"><div><label for="register-password">Demo password</label><div class="password-field"><input id="register-password" type="password" autocomplete="off" required maxlength="80"><button type="button" class="reveal" data-reveal="register-password" aria-label="Show demo password" aria-pressed="false">Show</button></div></div><div><label for="confirm-password">Confirm password</label><div class="password-field"><input id="confirm-password" type="password" autocomplete="off" required maxlength="80"><button type="button" class="reveal" data-reveal="confirm-password" aria-label="Show confirm password" aria-pressed="false">Show</button></div></div></div>
-            <button class="button primary auth-submit" type="submit">Create demo account <span aria-hidden="true">→</span></button>
+            <button class="button primary auth-submit" type="submit" disabled>Create demo account <span aria-hidden="true">→</span></button>
           </form>
           <p class="auth-switch">Already registered? <a href="#login">Log in</a></p>
         </section>
         <section id="forgot" aria-labelledby="forgot-heading" hidden>
           <h1 id="forgot-heading">Password help.</h1>
-          <p>Enter your registered demo alias to look up the shared practice password on this device.</p>
+          <p>Enter your demo alias to look up its practice password on this device.</p>
           <form id="forgot-form" class="auth-form" autocomplete="off">
             <label for="forgot-id">Demo email or username</label><input id="forgot-id" maxlength="80" placeholder="river@example.test" autocapitalize="none" required>
-            <button class="button primary auth-submit" type="submit">Show demo credential</button>
+            <button class="button primary auth-submit" type="submit" disabled>Show demo credential</button>
           </form>
           <p class="auth-switch"><a href="#login">Return to login</a></p>
         </section>
         <p id="auth-feedback" role="status" aria-live="polite" tabindex="-1"></p>
-        <div class="demo-note"><strong>Frontend demonstration</strong><p>Use the shared demo password <code>EcoDemo!24</code>. Anyone using this browser can access its demo accounts. Enter fictional details only.</p></div>
+        <div class="demo-note"><strong>Frontend demonstration</strong><p>New registrations use the demo password <code>EcoDemo!24</code>. Anyone using this browser can change its LocalStorage accounts and roles. These checks provide no secure authentication or access control. Enter fictional details only.</p></div>
       </div>
     </div>
   </main>

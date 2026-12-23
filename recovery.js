@@ -65,7 +65,7 @@ function journeyTimeline(stage, report, batch) {
   return timeline;
 }
 
-function journeyCard({ report, batch, key, stage }) {
+function journeyCard({ report, batch, key, stage }, readOnly = false) {
   const card = element("article", "");
   card.className = "journey-card";
   const material = report?.material || batch.material;
@@ -99,6 +99,7 @@ function journeyCard({ report, batch, key, stage }) {
     details.append(pair);
   }
   card.append(details, journeyTimeline(stage, report, batch));
+  if (readOnly) return card;
   if (batch && batch.step < 3) {
     card.append(progressForm("batch", key, batch, false));
   } else if (!batch && stage === 1) {

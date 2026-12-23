@@ -1,9 +1,15 @@
 "use strict";
 
-// Local demonstration only. Every alias uses the same public practice password.
+// Public practice credentials for the local frontend demonstration.
 const DemoAccounts = (() => {
   const prefix = "ecocycle.accounts.v1.";
   const sessionKey = "ecocycle.login.v1";
+  const tabPrefix = sessionKey + ".tab.";
+  const starter = { email: "gill@example.test", name: "GILL", role: "citizen" };
+  const sharedPassword = "EcoDemo!24";
+  function demoPassword(email) {
+    return email === starter.email ? "SHIVA" : sharedPassword;
+  }
   const roles = {
     citizen: "Citizen",
     collector: "Waste Collector",
@@ -17,50 +23,97 @@ const DemoAccounts = (() => {
   function find(identifier) {
     const email = emailFor(identifier);
     const raw = localStorage.getItem(prefix + email);
-    if (!raw) return null;
+    if (raw === null) return email === starter.email ? { ...starter } : null;
     try {
       const profile = JSON.parse(raw);
-      if (profile?.email === email && Object.hasOwn(roles, profile.role)) return profile;
+      if (profile?.email === email && typeof profile.role === "string" && Object.hasOwn(roles, profile.role)) return profile;
     } catch { /* An unreadable profile cannot start a session. */ }
     return null;
   }
   function current() {
     try {
-      const email = sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey);
+      // Migrate an open tab from the older login implementation on its first visit.
+      const legacy = sessionStorage.getItem(sessionKey);
+      if (legacy) {
+        saveTabLogin(legacy);
+        sessionStorage.removeItem(sessionKey);
+      }
+      const tabEmail = window.name.startsWith(tabPrefix) && localStorage.getItem(window.name);
+      const email = tabEmail || localStorage.getItem(sessionKey);
       return email ? find(email) : null;
     } catch {
       return null;
     }
   }
-  function collectors() {
+  function saveTabLogin(email) {
+    // Only a tab identifier travels between pages. The account reference lives in LocalStorage.
+    const tab = window.name.startsWith(tabPrefix) ? window.name :
+      tabPrefix + Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("");
+    localStorage.setItem(tab, email);
+    window.name = tab;
+  }
+  function clearTabLogin() {
+    if (window.name.startsWith(tabPrefix)) {
+      localStorage.removeItem(window.name);
+      window.name = "";
+    }
+    sessionStorage.removeItem(sessionKey);
+  }
+  function profiles() {
     try {
       return Object.keys(localStorage).filter(key => key.startsWith(prefix))
-        .map(key => find(key.slice(prefix.length))).filter(profile => profile?.role === "collector");
+        .map(key => find(key.slice(prefix.length))).filter(Boolean)
+        .sort((a, b) => a.email.localeCompare(b.email));
     } catch {
       return [];
     }
   }
-  function register(email, role) {
+  function collectors() {
+    return profiles().filter(profile => profile.role === "collector");
+  }
+  function displayName(profile) {
+    return (typeof profile.name === "string" && profile.name.trim()) || profile.email.split("@")[0];
+  }
+  function setRole(email, role) {
+    if (current()?.role !== "administrator") throw new Error("Sign in as a demo administrator to change roles.");
+    const profile = find(email);
+    if (!profile || !Object.hasOwn(roles, role)) throw new Error("Choose a registered account and a listed role.");
+    localStorage.setItem(prefix + email, JSON.stringify({ ...profile, role }));
+  }
+  function register(email, role, name = "") {
     if (!/^[a-z0-9][a-z0-9._-]{0,47}@example\.test$/.test(email) || !Object.hasOwn(roles, role)) {
       throw new Error("Choose a role and an @example.test alias using letters, numbers, dots, underscores, or hyphens.");
     }
-    if (find(email)) throw new Error("This demo email is already registered. Log in or choose another alias.");
-    localStorage.setItem(prefix + email, JSON.stringify({ email, role }));
+    if (email === starter.email || localStorage.getItem(prefix + email) !== null) {
+      throw new Error("This demo email already has a saved account. Log in or choose another alias.");
+    }
+    localStorage.setItem(prefix + email, JSON.stringify({ email, role, name: name.trim().slice(0, 80) }));
   }
-  function login(identifier, password, remember) {
+  function login(identifier, password, remember, selectedRole = "") {
     const profile = find(identifier);
-    if (!profile || password !== "EcoDemo!24") throw new Error("The demo alias or password is incorrect.");
-    const target = remember ? localStorage : sessionStorage;
-    const other = remember ? sessionStorage : localStorage;
-    target.setItem(sessionKey, profile.email);
-    other.removeItem(sessionKey);
+    if (!profile || password !== demoPassword(profile.email)) throw new Error("The demo alias or password is incorrect.");
+    if (selectedRole && selectedRole !== profile.role) {
+      throw new Error("This account uses the " + roles[profile.role] + " dashboard. Choose that role to log in.");
+    }
+    if (profile.email === starter.email && localStorage.getItem(prefix + starter.email) === null) {
+      localStorage.setItem(prefix + starter.email, JSON.stringify(profile));
+    }
+    if (remember) {
+      localStorage.setItem(sessionKey, profile.email);
+      clearTabLogin();
+    } else {
+      saveTabLogin(profile.email);
+      sessionStorage.removeItem(sessionKey);
+      localStorage.removeItem(sessionKey);
+    }
     return profile;
   }
   function logout() {
-    sessionStorage.removeItem(sessionKey);
+    clearTabLogin();
     localStorage.removeItem(sessionKey);
   }
-  return { roles, find, current, collectors, register, login, logout, prefix, sessionKey };
+  return { roles, find, current, profiles, collectors, displayName, setRole, register, login, logout, prefix, sessionKey,
+    sharedPassword, demoPassword };
 })();
 
 if (document.body.classList.contains("account-page")) {
@@ -101,9 +154,6 @@ if (document.body.classList.contains("account-page")) {
   for (const toggle of document.querySelectorAll("[data-reveal]")) {
     toggle.addEventListener("click", () => setReveal(toggle, get(toggle.dataset.reveal).type === "password"));
   }
-  for (const [value, label] of Object.entries(DemoAccounts.roles)) {
-    get("register-role").add(new Option(label, value));
-  }
   // Keep storage failures on the form so the visitor can retry.
   function onSubmit(id, handle) {
     get(id).addEventListener("submit", event => {
@@ -114,26 +164,28 @@ if (document.body.classList.contains("account-page")) {
         message(error instanceof DOMException ? "Browser storage is unavailable. Allow site storage or free some space, then retry." : error.message, "error");
       }
     });
+    get(id).querySelector('button[type="submit"]').disabled = false;
   }
   onSubmit("register-form", () => {
-    if (get("register-password").value !== "EcoDemo!24") throw new Error("Use the demo password EcoDemo!24.");
+    if (get("register-password").value !== DemoAccounts.sharedPassword) throw new Error("Use the demo password " + DemoAccounts.sharedPassword + ".");
     if (get("confirm-password").value !== get("register-password").value) throw new Error("The password confirmation must match.");
     const email = inputValue("register-email").toLowerCase();
-    DemoAccounts.register(email, get("register-role").value);
+    DemoAccounts.register(email, get("register-role").value, inputValue("full-name"));
+    get("login-role").value = get("register-role").value;
     get("register-form").reset();
     get("login-id").value = email;
     registrationMessage = "Demo account created. Log in to open your workspace.";
     location.hash = "login";
   });
   onSubmit("login-form", () => {
-    const profile = DemoAccounts.login(inputValue("login-id"), get("login-password").value, get("remember").checked);
+    const profile = DemoAccounts.login(inputValue("login-id"), get("login-password").value, get("remember").checked, get("login-role").value);
     location.assign("index.html#workspace-" + profile.role);
   });
   onSubmit("forgot-form", () => {
     const profile = DemoAccounts.find(inputValue("forgot-id"));
     if (!profile) throw new Error("No registered demo account matches that alias on this device.");
     get("login-id").value = profile.email;
-    message("Account found. Log in with " + profile.email + " and the shared demo password EcoDemo!24.", "success");
+    message("Log in with " + profile.email + " and the demo password " + DemoAccounts.demoPassword(profile.email) + ".", "success");
   });
   window.addEventListener("hashchange", showPanel);
   showPanel();

@@ -5,7 +5,7 @@
 .account-scene .brand svg, .scene-caption span, .scene-caption .eyebrow { color: var(--lime); }
 .scene-caption > p:last-child { margin-top: 14px; font: 650 clamp(2.4rem, 4.3vw, 4.9rem)/1.05 Manrope, sans-serif; letter-spacing: -.07em; }
 .account-content { display: flex; flex-direction: column; align-items: center; padding: 22px clamp(20px, 4.5vw, 84px) 34px; }
-.back-home { align-self: flex-end; font-size: .87rem; font-weight: 600; color: var(--green); margin-bottom: 22px; padding: 7px 0; }
+.back-home { align-self: flex-end; font-size: .87rem; font-weight: 600; color: var(--green-text); margin-bottom: 22px; padding: 7px 0; }
 .back-home:hover, .account-card a:hover { text-decoration: underline; }
 .account-card { width: min(100%, 540px); margin-block: auto; padding: clamp(22px, 3vw, 44px); background: var(--white); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 36px #123d2b0d; animation: auth-appear .27s ease-out; }
 @keyframes auth-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
