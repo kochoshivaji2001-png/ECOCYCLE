@@ -3,30 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123D2B">
+  <meta name="theme-color" content="#073B3A">
   <title>Demo account · ECOCYCLE</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styling.css?v=platform-9">
-  <link rel="stylesheet" href="account.css?v=platform-9">
-  <script src="accounts.js?v=platform-9" defer></script>
+  <link rel="stylesheet" href="styling.css?v=eco-scenes-3">
+  <link rel="stylesheet" href="account.css?v=eco-scenes-2">
+  <script src="accounts.js?v=platform-11" defer></script>
 </head>
 <body class="account-page">
   <svg class="symbols" aria-hidden="true"><symbol id="brand-icon" viewBox="0 0 40 40"><path fill="currentColor" d="M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z"/></symbol></svg>
   <main class="account-layout">
-    <aside class="account-scene">
-      <a class="brand" href="index.html#home" aria-label="ECOCYCLE home"><svg aria-hidden="true"><use href="#brand-icon"/></svg>ECOCYCLE</a>
-      <div class="scene-caption"><p class="eyebrow">Environmental technology</p><p>Waste Less.<br><span>Recover More.</span></p></div>
-    </aside>
+    <header class="scene-bar">
+        <a class="brand" href="index.html#home" aria-label="ECOCYCLE home"><svg aria-hidden="true"><use href="#brand-icon"/></svg>ECOCYCLE</a>
+        <a class="back-home" href="index.html#home"><span aria-hidden="true">←</span> Back to home</a>
+    </header>
     <div class="account-content">
-      <a class="back-home" href="index.html#home">← Back to home</a>
+      <div class="account-story">
+        <h2>Smart Waste.<br><span>Better Future.</span></h2>
+        <p>Building cleaner communities through intelligent waste management.</p>
+        <ul class="account-features">
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16l-2 10H6zM8 10l4-7 4 7"/></svg>Reduce Waste</li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14A9 9 0 0 1 6 19l-3-3m0 6v-6h6"/></svg>Recycle Smart</li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8m0 2C5 15 3 10 3 7c6 0 9 3 9 8zm0-3c0-6 4-9 9-9 0 6-3 9-9 9z"/></svg>Greener Tomorrow</li>
+        </ul>
+      </div>
       <div class="account-card">
-        <p class="eyebrow"><span class="rule"></span> Demo account</p>
         <noscript><p>Enable JavaScript in your browser to sign in or create a demo account.</p></noscript>
         <section id="login" aria-labelledby="login-heading">
-          <h1 id="login-heading">Welcome back.</h1>
-          <p>Choose your dashboard role or use the role saved on your demo account.</p>
+          <div class="login-intro">
+            <p class="eyebrow"><span class="rule"></span> Demo account</p>
+            <h1 id="login-heading">Welcome Back!</h1>
+            <p>Sign in to your ECOCYCLE account.</p>
+          </div>
           <form id="login-form" class="auth-form" autocomplete="off">
-            <label for="login-role">Dashboard role</label>
+            <label for="login-role">Continue as</label>
             <select id="login-role">
               <option value="">Use my account’s role</option>
               <option value="citizen">Citizen</option>
@@ -34,12 +44,17 @@
               <option value="facility">Recycling Facility</option>
               <option value="administrator">Administrator</option>
             </select>
-            <label for="login-id">Demo email or username</label><input id="login-id" type="text" placeholder="river or river@example.test" maxlength="80" autocapitalize="none" spellcheck="false" required>
-            <label for="login-password">Demo password</label><div class="password-field"><input id="login-password" type="password" autocomplete="off" required maxlength="80"><button type="button" class="reveal" data-reveal="login-password" aria-label="Show demo password" aria-pressed="false">Show</button></div>
+            <div class="auth-pair">
+              <div><label for="login-id">Email Address or username</label><input id="login-id" type="text" placeholder="river or river@example.test" maxlength="80" autocapitalize="none" spellcheck="false" required></div>
+              <div><label for="login-password">Password</label><div class="password-field"><input id="login-password" type="password" autocomplete="off" required maxlength="80"><button type="button" class="reveal" data-reveal="login-password" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+            </div>
             <div class="auth-options"><label class="check-label"><input id="remember" type="checkbox"> Remember me</label><a href="#forgot">Forgot password?</a></div>
-            <button class="button primary auth-submit" type="submit" disabled>Log in <span aria-hidden="true">→</span></button>
+            <div class="login-actions">
+              <button class="button primary" type="submit" disabled>Login <span aria-hidden="true">→</span></button>
+              <button id="auto-login-btn" class="button secondary" type="button">Quick demo login</button>
+            </div>
           </form>
-          <p class="auth-switch">New to ECOCYCLE? <a href="#register">Create a demo account</a></p>
+          <p class="auth-switch">New to ECOCYCLE? <a href="#register">Create Account</a></p>
         </section>
         <section id="register" aria-labelledby="register-heading" hidden>
           <h1 id="register-heading">Create an account.</h1>
@@ -76,6 +91,7 @@
         <div class="demo-note"><strong>Frontend demonstration</strong><p>New registrations use the demo password <code>EcoDemo!24</code>. Anyone using this browser can change its LocalStorage accounts and roles. These checks provide no secure authentication or access control. Enter fictional details only.</p></div>
       </div>
     </div>
+    <footer class="account-landscape"><p>Together for a Cleaner, Greener Planet</p></footer>
   </main>
 </body>
 </html>

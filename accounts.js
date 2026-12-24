@@ -122,6 +122,7 @@ if (document.body.classList.contains("account-page")) {
   const panels = ["login", "register", "forgot"];
   const inputValue = id => get(id).value.trim();
   let registrationMessage = "";
+  let nextLoginEmail = "";
 
   function message(text, type) {
     feedback.textContent = text;
@@ -140,6 +141,15 @@ if (document.body.classList.contains("account-page")) {
       const input = get(toggle.dataset.reveal);
       input.value = "";
       setReveal(toggle, false);
+    }
+    if (panel === "login") {
+      if (nextLoginEmail) {
+        get("login-id").value = nextLoginEmail;
+        get("login-password").value = DemoAccounts.demoPassword(nextLoginEmail);
+        nextLoginEmail = "";
+      } else {
+        fillDemoCredentials();
+      }
     }
     message(hash === "signed-out" ? "You have logged out of this demo." : panel === "login" ? registrationMessage : "", "success");
     registrationMessage = "";
@@ -173,18 +183,40 @@ if (document.body.classList.contains("account-page")) {
     DemoAccounts.register(email, get("register-role").value, inputValue("full-name"));
     get("login-role").value = get("register-role").value;
     get("register-form").reset();
-    get("login-id").value = email;
+    nextLoginEmail = email;
     registrationMessage = "Demo account created. Log in to open your workspace.";
     location.hash = "login";
   });
-  onSubmit("login-form", () => {
-    const profile = DemoAccounts.login(inputValue("login-id"), get("login-password").value, get("remember").checked, get("login-role").value);
+  function openWorkspace(role) {
+    const profile = DemoAccounts.login(inputValue("login-id"), get("login-password").value, get("remember").checked, role);
     location.assign("index.html#workspace-" + profile.role);
+  }
+  onSubmit("login-form", () => openWorkspace(get("login-role").value));
+  function fillDemoCredentials() {
+    const selectedRole = get("login-role").value || "citizen";
+    const email = selectedRole === "citizen" ? "gill@example.test" : "demo-" + selectedRole + "@example.test";
+    if (selectedRole !== "citizen" && !DemoAccounts.find(email)) {
+      DemoAccounts.register(email, selectedRole, "Demo " + DemoAccounts.roles[selectedRole]);
+    }
+    get("login-id").value = email;
+    get("login-password").value = DemoAccounts.demoPassword(email);
+    return selectedRole;
+  }
+  get("login-role")?.addEventListener("change", fillDemoCredentials);
+  get("auto-login-btn")?.addEventListener("click", () => {
+    try {
+      const selectedRole = fillDemoCredentials();
+      get("remember").checked = true;
+      openWorkspace(selectedRole);
+    } catch (error) {
+      message(error instanceof DOMException ? "Browser storage is unavailable." : error.message, "error");
+    }
   });
   onSubmit("forgot-form", () => {
     const profile = DemoAccounts.find(inputValue("forgot-id"));
     if (!profile) throw new Error("No registered demo account matches that alias on this device.");
-    get("login-id").value = profile.email;
+    nextLoginEmail = profile.email;
+    get("login-role").value = profile.role;
     message("Log in with " + profile.email + " and the demo password " + DemoAccounts.demoPassword(profile.email) + ".", "success");
   });
   window.addEventListener("hashchange", showPanel);

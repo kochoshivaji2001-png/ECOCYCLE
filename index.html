@@ -1,14 +1,14 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F5F5EA">
+  <meta name="theme-color" content="#073B3A">
   <meta name="description" content="Explore simulated waste identification, collection and material recovery in the ECOCYCLE browser demo.">
   <title>ECOCYCLE · Waste reporting and recovery demo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23218653' d='M5 23C2 12 10 4 21 4h10c0 9-5 14-13 14-4 0-6 2-7 5 0-7 5-12 13-15C13 10 8 15 5 23Zm30-6c3 11-5 19-16 19H9c0-9 5-14 13-14 4 0 6-2 7-5 0 7-5 12-13 15 11-2 16-7 19-15Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styling.css?v=platform-9">
-  <script src="accounts.js?v=platform-9" defer></script>
+  <link rel="stylesheet" href="styling.css?v=eco-scenes-3">
+  <script src="accounts.js?v=platform-11" defer></script>
   <script src="recovery.js" defer></script>
   <script src="dashboards.js?v=platform-9" defer></script>
   <script src="script.js?v=platform-9" defer></script>
@@ -40,23 +40,18 @@
     </div>
   </header>
   <main id="main">
-    <section id="home" class="hero">
-      <div class="shell hero-inner">
-        <div class="hero-copy">
+    <section id="home" class="home-banner">
+      <img class="home-illustration" src="assets/images/01-home.jpg" width="1600" height="900" fetchpriority="high" alt="Two children holding an Earth globe with a green recycling symbol.">
+      <div class="shell">
+        <div class="home-intro">
           <p class="eyebrow"><span class="status-dot"></span> Environmental technology</p>
-          <h1>Waste Less.<br><em>Recover More.</em></h1>
+          <h1>Smart Waste.<br><em>Better Future.</em></h1>
           <p class="subtitle">Try a simulated waste identification, report a pickup, and follow materials through recycling and recovery.</p>
           <div class="actions">
             <button type="button" class="button primary" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button>
             <a class="button secondary" href="#solutions">Explore Solutions <svg class="icon"><use href="#diagonal"/></svg></a>
           </div>
         </div>
-        <figure class="station">
-          <div class="orbit" aria-hidden="true"></div>
-          <img src="assets/sorting-station.jpg" width="1536" height="1024" alt="Illustration of a robotic arm and optical scanner sorting bottles and cans on a conveyor.">
-          <div class="callout scanner"><span class="callout-icon"><svg class="icon"><use href="#scan"/></svg></span>Optical sorting</div>
-          <div class="callout material"><span class="callout-icon"><svg class="icon"><use href="#cycle"/></svg></span>Material recovery</div>
-        </figure>
       </div>
     </section>
 
@@ -84,16 +79,12 @@
             <button class="feature-action" type="button" data-tool="identify-dialog">Identify waste <svg class="icon"><use href="#arrow"/></svg></button></div>
         </article>
         <article class="feature-card">
-          <div class="feature-art batch-art" aria-hidden="true">
-            <svg viewBox="0 0 180 90"><g class="art-line"><path stroke-dasharray="3 5" d="M43 47c-18 32 112 32 94 0"/><path fill="#e1ebae" d="m57 44 16-8 16 8v17l-16 8-16-8Zm34 0 16-8 16 8v17l-16 8-16-8Z"/><path d="m57 44 16 8 16-8m-16 8v17m18-25 16 8 16-8m-16 8v17"/><path fill="#b7d96a" d="m74 22 16-8 16 8v17l-16 8-16-8Z"/><path d="m74 22 16 8 16-8m-16 8v17"/></g></svg>
-          </div>
+          <div class="feature-art"><img class="feature-photo" src="assets/images/05-facility.jpg" width="1600" height="900" loading="lazy" alt=""></div>
           <div class="feature-body"><h3>Waste-to-Resource Tracking</h3><p>Follow collected materials through segregation and recycling, then record what each batch yields.</p>
             <button class="feature-action" type="button" data-tool="batch-dialog">Track materials <svg class="icon"><use href="#arrow"/></svg></button></div>
         </article>
         <article class="feature-card">
-          <div class="feature-art route-art" aria-hidden="true">
-            <svg viewBox="0 0 180 90"><g class="art-line"><path stroke-dasharray="3 5" d="M35 65h19m72 0h13q10 0 10-10V38"/><path fill="#d1e8d2" d="M54 30h49v29H54z"/><path fill="#e9f5df" d="M103 40h12l10 11v8h-22z"/><path d="M109 44v8h12M61 37h34m-29 6h24"/><circle cx="67" cy="61" r="6" fill="#fff"/><circle cx="113" cy="61" r="6" fill="#fff"/><path fill="#b7d96a" d="M156 22c0 6-7 12-7 12s-7-6-7-12a7 7 0 0 1 14 0Z"/><circle cx="149" cy="22" r="2"/></g></svg>
-          </div>
+          <div class="feature-art"><img class="feature-photo" src="assets/images/04-collection.jpg" width="1600" height="900" loading="lazy" alt=""></div>
           <div class="feature-body"><h3>Smart Collection Monitoring</h3><p>Report overflowing bins, assign a collection worker, and follow each request through pickup.</p>
             <button class="feature-action" type="button" data-tool="collection-dialog">Manage collections <svg class="icon"><use href="#arrow"/></svg></button></div>
         </article>
@@ -101,9 +92,10 @@
     </section>
 
     <section class="shell section about" id="about" aria-labelledby="about-heading">
-      <img src="assets/recovery-facility.jpg" loading="lazy" width="1752" height="897" alt="Concept view of a green-roofed recovery facility surrounded by forest.">
-      <div><p class="eyebrow"><span class="rule"></span> About ECOCYCLE</p>
-        <h2 id="about-heading">A second life<br>for materials.</h2>
+      <div class="community-heading scene-banner"><img class="scene-art" src="assets/images/06-community.jpg" width="1600" height="900" loading="lazy" alt="A family planting a young tree together."><p class="eyebrow"><span class="rule"></span> About ECOCYCLE</p>
+        <h2 id="about-heading">Together for a<br>Cleaner, Greener Planet</h2>
+      </div>
+      <div class="community-copy">
         <p>ECOCYCLE is a smart waste management platform that connects a material’s first report with collection, sorting, and recovery.</p>
         <dl class="about-values">
           <div><dt>Our mission</dt><dd>Give communities a practical way to identify discarded materials and follow them to their next use.</dd></div>
@@ -145,7 +137,10 @@
         <button type="button" id="logout">Log out</button>
       </aside>
       <div class="workspace-content">
-      <header class="workspace-header"><p class="eyebrow"><span class="rule"></span> Demo workspace</p><h1 id="workspace-heading" tabindex="-1"></h1>
+      <header class="workspace-header"><img class="scene-art" data-for="citizen" hidden src="assets/images/03-citizen.jpg" width="1600" height="900" loading="lazy" alt="Neighbors sorting materials at a community recycling station.">
+        <img class="scene-art" data-for="collector" hidden src="assets/images/04-collection.jpg" width="1600" height="900" loading="lazy" alt="A green recycling collection truck on its neighborhood route.">
+        <img class="scene-art" data-for="facility" hidden src="assets/images/05-facility.jpg" width="1600" height="900" loading="lazy" alt="A sorting conveyor inside a recycling facility.">
+        <p class="eyebrow"><span class="rule"></span> Demo workspace</p><h1 id="workspace-heading" tabindex="-1"></h1>
         <p id="workspace-account"></p></header>
       <div data-pane="overview">
       <dl id="workspace-metrics" class="workspace-metrics" aria-label="Dashboard statistics"></dl>
@@ -199,9 +194,11 @@
       </div>
     </section>
     <section class="shell section dashboard" id="dashboard" aria-labelledby="dashboard-heading">
-      <div class="dashboard-heading"><div><p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2></div>
-        <div class="workspace-actions"><button class="button secondary" type="button" data-tool="batch-dialog">View waste journeys</button>
-          <button class="button primary" type="button" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button></div></div>
+      <header class="scene-banner"><img class="scene-art" src="assets/images/03-citizen.jpg" width="1600" height="900" loading="lazy" alt="Neighbors sorting recyclables at a community collection point.">
+        <p class="eyebrow"><span class="rule"></span> Dashboard</p><h2 id="dashboard-heading">Recent waste reports</h2>
+      </header>
+      <div class="workspace-actions"><button class="button secondary" type="button" data-tool="batch-dialog">View waste journeys</button>
+        <button class="button primary" type="button" data-record>Report Waste <svg class="icon"><use href="#arrow"/></svg></button></div>
       <p id="notice" role="status"></p>
       <h3 class="collection-heading">Collection overview</h3>
       <p class="collection-note">Counts include waste reports and bin overflow requests on this device. Assignments and pickup times are simulated.</p>
@@ -285,10 +282,10 @@
   </dialog>
   <dialog class="tool-dialog" id="batch-dialog" aria-labelledby="batch-title">
     <button class="tool-close" type="button" aria-label="Close material tracking">×</button>
-    <header class="recovery-header"><p class="eyebrow"><span class="rule"></span> Recovery demo</p>
+    <header class="recovery-header scene-banner"><img class="scene-art" src="assets/images/05-facility.jpg" width="1600" height="900" loading="lazy" alt="A modern recycling factory with a sorting line."><p class="eyebrow"><span class="rule"></span> Recovery demo</p>
       <h2 id="batch-title">Waste-to-resource tracking</h2>
-      <p>Follow a report from pickup to recovered material. Recycling stages and resource yields are simulated entries saved on this device.</p>
     </header>
+    <p>Follow a report from pickup to recovered material. Recycling stages and resource yields are simulated entries saved on this device.</p>
     <dl class="collection-metrics recovery-metrics" id="recovery-metrics" aria-label="Recorded recovery totals in kilograms">
       <div><dt>Waste collected</dt><dd>0 kg</dd></div><div><dt>Waste segregated</dt><dd>0 kg</dd></div>
       <div><dt>Sent for recycling</dt><dd>0 kg</dd></div><div><dt>Resources recovered</dt><dd>0 kg</dd></div>
@@ -304,7 +301,8 @@
   </dialog>
   <dialog class="tool-dialog" id="collection-dialog" aria-labelledby="collection-title">
     <button class="tool-close" type="button" aria-label="Close collection monitoring">×</button>
-    <h2 id="collection-title">Manage collections</h2><p>Simulate a collector assignment or update a pickup. All changes are saved on this device.</p>
+    <header class="scene-banner"><img class="scene-art" src="assets/images/04-collection.jpg" width="1600" height="900" loading="lazy" alt="A green recycling truck collecting waste in a neighborhood."><h2 id="collection-title">Manage collections</h2></header>
+    <p>Simulate a collector assignment or update a pickup. All changes are saved on this device.</p>
     <details class="overflow-entry"><summary>Report an overflowing bin</summary><form id="collection-form">
       <label for="bin-site">Bin location or site name</label><input id="bin-site" required maxlength="100" pattern=".*\S.*" placeholder="e.g. North entrance">
       <label for="complaint">Complaint details (optional)</label><textarea id="complaint" rows="2" maxlength="600" placeholder="Describe what needs collection"></textarea>
